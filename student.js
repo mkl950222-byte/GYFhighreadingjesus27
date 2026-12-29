@@ -1,0 +1,178 @@
+const KEY = '수 여호수아 삿 사사기 룻 룻기 스 에스라 느 느헤미야 에 에스더 전 전도서 아 아가 사 이사야 렘 예레미야 애 예레미야애가 겔 에스겔 호 호세아 욜 요엘 암 아모스 옵 오바댜 욘 요나 미 미가 나 나훔 합 하박국 습 스바냐 학 학개 슥 스가랴 막 마가복음 눅 누가복음 행 사도행전 살전 데살로니가전서 딛 디도서 몬 빌레몬서 히 히브리서'.split(' ');
+let me = keep.get('me');               // { token, name, marks: [], wait: {} }
+let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
+
+const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
+const store = () => keep.set('me', me);
+
+/* 들어가기 */
+const SAY = { name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.', ...PW };
+function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
+function askAgain() { fresh = ''; $('#go').textContent = '들어가기'; say(''); }
+$('#name').oninput = $('#pw').oninput = askAgain;
+$('#agree').checked = !!keep.get('agree');
+pickClass($('#grade'), $('#room'), askAgain);
+$('#gate').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), cls = $('#room').value, pw = $('#pw').value;
+  if (!cls) return say(SAY.cls, true);
+  if (!$('#agree').checked) return say(SAY.agree, true);
+  if (pw.length < 4) return say(SAY.pw, true);
+  $('#go').disabled = true;
+  say('잠시만 기다려 주세요.');
+  try {
+    const r = await api({ do: 'enter', name, cls, pw, agree: true, create: fresh === name + cls });
+    if (r.fresh) {
+      fresh = name + cls;
+      $('#go').textContent = '새로 시작하기';
+      say(`${CLASSES[cls]} ${name}, 처음 시작합니다. 이름과 반이 맞는지 보고 비밀번호를 기억해 두세요.`);
+    } else if (r.error) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
+    else { me = { token: r.token, name: r.name, marks: r.marks, wait: {} }; store(); keep.set('agree', 1); askAgain(); $('#pw').value = ''; open(); }
+  } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
+  $('#go').disabled = false;
+};
+
+/* 월별 화면 */
+function open() {
+  $('#gate').hidden = !!me;
+  $('#app').hidden = !me;
+  if (me) { $('#me').textContent = me.name; draw(); }
+  showDay();
+}
+function draw() {
+  monthTabs($('#months'), month, m => { month = m; draw(); scrollTo(0, 0); });
+  const on = marks(), list = DAYS.filter(x => x.m === month), box = $('#weeks');
+  box.replaceChildren();
+  let part = '', w = -1, grid;
+  for (const x of list) {
+    if (x.part !== part) {
+      part = x.part;
+      const [no, ...rest] = part.split(/\s+/), p = el('p', 'part');
+      p.append(el('i', '', no), rest.join(' '));
+      box.append(p);
+    }
+    if (x.w !== w) {
+      w = x.w;
+      const s = el('section', x.text === '복습' ? 'week rest' : 'week');
+      grid = el('div', 'grid');
+      s.append(el('h2', '', x.week), grid);
+      box.append(s);
+    }
+    const cell = el('div', x.key === TODAY ? 'day today' : 'day'), b = el('button', 'c'), t = el('button', 't');
+    b.type = t.type = 'button';
+    b.setAttribute('aria-label', `${x.key} ${x.text} 읽음`);
+    b.setAttribute('aria-pressed', on.has(x.key));
+    t.append(el('small', '', `${x.key}(${x.wd})`), el('strong', '', x.text));
+    b.append(el('span', 'o'));
+    if (x.text === '복습') t.disabled = true; else t.onclick = () => { location.hash = x.key.replace('/', '-'); };
+    b.onclick = () => {
+      const v = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', v);
+      mark(x.key, v);
+    };
+    cell.append(b, t);
+    grid.append(cell);
+  }
+  const used = new Set(list.flatMap(x => x.text.match(/[가-힣]+/g)));
+  $('#key').replaceChildren();
+  for (let i = 0; i < KEY.length; i += 2) if (used.has(KEY[i])) {
+    const s = el('span'); s.append(el('b', '', KEY[i]), KEY[i + 1]); $('#key').append(s, ' ');
+  }
+  count();
+}
+function mark(key, v) { me.wait[key] = v ? 1 : 0; store(); count(); later(700); }
+
+/* 하루 화면: 본문, 해설과 적용 */
+let tab = 'read', listY = 0;
+async function showDay() {
+  const x = me && DAYS.find(d => d.key === location.hash.slice(1).replace('-', '/') && d.text !== '복습');
+  const was = !$('#day').hidden;
+  if (x && !was) listY = scrollY;
+  $('#day').hidden = !x;
+  $('#app').hidden = !me || !!x;
+  if (!x) { if (me && was) { draw(); scrollTo(0, listY); } return; }
+  month = x.m;
+  tab = 'read';
+  $('#dayTitle').textContent = `${x.key}(${x.wd}) ${x.text}`;
+  $('#dayBody').replaceChildren(el('p', 'empty', '불러오고 있습니다.'));
+  scrollTo(0, 0);
+  try {
+    const r = await fetch(`day/${x.key.replace('/', '-')}.json`);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (location.hash.slice(1) === x.key.replace('/', '-')) fill(x, data);
+  } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
+}
+function fill(x, data) {
+  const box = $('#dayBody'), done = el('button', 'solid');
+  for (const b of $('#tabs').children) {
+    b.setAttribute('aria-pressed', b.dataset.v === tab);
+    b.onclick = () => { tab = b.dataset.v; fill(x, data); scrollTo(0, 0); };
+  }
+  box.replaceChildren();
+  if (tab === 'read') {
+    for (const [book, ch, verses] of data.r) {
+      box.append(el('h2', '', `${book} ${ch}${book === '시편' ? '편' : '장'}`));
+      verses.forEach((t, i) => { const p = el('p', 'v'); p.append(el('b', '', i + 1), t); box.append(p); });
+    }
+    box.append(el('p', 'src', '성경전서 개역한글판, 대한성서공회'));
+  } else box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a));
+  const paint = () => { const on = marks().has(x.key); done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '읽었습니다'; };
+  done.type = 'button';
+  done.onclick = () => { mark(x.key, !marks().has(x.key)); paint(); };
+  paint();
+  box.append(done);
+}
+$('#back').onclick = () => { location.hash = ''; };
+addEventListener('hashchange', showDay);
+
+function count() {
+  const on = marks(), list = DAYS.filter(x => x.m === month);
+  $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
+  $('#year').textContent = `전체 ${on.size} / ${DAYS.length}일`;
+}
+
+/* 저장: 누른 것은 휴대폰에 먼저 남기고, 연결되면 보냅니다 */
+function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
+function later(ms) { clearTimeout(timer); timer = setTimeout(sync, ms); }
+async function sync() {
+  if (!me || busy) return;
+  const who = me, set = { ...me.wait }, any = Object.keys(set).length;
+  busy = true;
+  try {
+    const r = await api(any ? { do: 'save', token: me.token, set } : { do: 'load', token: me.token });
+    if (me !== who) return;
+    if (r.error === 'auth') { me = null; store(); note(''); open(); say('다시 들어와 주세요.'); return; }
+    if (r.error) throw new Error(r.error);
+    me.marks = r.marks;
+    if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
+    for (const k in set) if (me.wait[k] === set[k]) delete me.wait[k];
+    store(); tries = 0; note('');
+    if (!any && $('#day').hidden) draw();
+  } catch {
+    if (me !== who) return;
+    if (any) note('아직 저장되지 않았습니다. 인터넷에 연결되면 저장됩니다.');
+    if (any) later(Math.min(60000, 4000 * 2 ** tries++));
+    return;
+  } finally {
+    busy = false;
+  }
+  if (Object.keys(me.wait).length) later(300);
+}
+addEventListener('online', () => later(0));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
+});
+
+$('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
+$('#stay').onclick = () => $('#out').close();
+$('#leave').onclick = async () => {
+  if (Object.keys(me.wait).length) {
+    await sync();
+    if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
+  }
+  me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
+};
+
+open();
+sync();

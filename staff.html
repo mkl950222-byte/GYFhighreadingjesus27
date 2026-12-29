@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성경읽기 기록</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="읽기 기록">
+<link rel="icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form class="gate" id="gate" hidden>
+  <h1>2027 성경 읽기표<br><span id="kind"></span></h1>
+  <div id="clergy" hidden>
+    <label>부서<input id="dept" maxlength="20"></label>
+    <label>직분<input id="title" maxlength="20"></label>
+  </div>
+  <div id="teacher" hidden>
+    <label>이름<input id="name" autocomplete="name" maxlength="20"></label>
+    <div class="pick"><span>담당하는 학년</span><div id="grade"></div></div>
+    <div class="pick" hidden><span>담당하는 반</span><div id="room"></div></div>
+    <div class="pick"><span>담임 / 보조</span><div id="role"></div></div>
+  </div>
+  <label id="pwBox">비밀번호 (네 자 이상)<input id="pw" type="password" maxlength="30" autocapitalize="off" autocomplete="current-password"></label>
+  <div class="terms" id="terms">
+    <strong>개인정보 수집 및 이용 동의</strong>
+    <p>목적: 성경읽기 기록과 확인 (교역자와 담당 선생님이 봅니다)</p>
+    <p>항목: <span id="items"></span></p>
+    <p>보유 기간: 2027년 12월 31일까지 이용하고 지체 없이 파기</p>
+    <label class="agree"><input type="checkbox" id="agree">동의합니다</label>
+  </div>
+  <p class="say" id="say" role="status"></p>
+  <button class="solid" id="go">들어가기</button>
+</form>
+
+<div id="app" class="wide" hidden>
+  <header>
+    <div class="bar"><h1 id="me"></h1><button type="button" id="leave">나가기</button></div>
+    <nav class="months" id="months" aria-label="월"></nav>
+  </header>
+  <main class="wide">
+    <div class="sum"><b id="month"></b><span id="people"></span></div>
+    <div id="waiting"></div>
+    <div class="scroll" id="box"></div>
+  </main>
+</div>
+<p class="note" id="note" role="status" hidden></p>
+
+<dialog id="card">
+  <h2>학생 정보 고치기</h2>
+  <label>이름<input id="eName" maxlength="20"></label>
+  <div class="pick"><span>학년</span><div id="eGrade"></div></div>
+  <div class="pick" hidden><span>반</span><div id="eRoom"></div></div>
+  <p id="eSay" class="bad" role="status"></p>
+  <button type="button" class="solid" id="save">저장</button>
+  <button type="button" class="plain" id="reset">새 비밀번호 만들기</button>
+  <button type="button" class="plain" id="drop">명단에서 빼기</button>
+  <button type="button" class="plain" id="close">닫기</button>
+</dialog>
+
+<script src="config.js"></script>
+<script src="plan.js"></script>
+<script src="staff.js"></script>
+</body>
+</html>

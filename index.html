@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 성경읽기</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="성경읽기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form class="gate" id="gate" hidden>
+  <h1>2027 리딩지저스<br>성경 읽기표</h1>
+  <label>이름<input id="name" autocomplete="name" maxlength="20" required></label>
+  <div class="pick"><span>학년</span><div id="grade"></div></div>
+  <div class="pick" hidden><span>반</span><div id="room"></div></div>
+  <label>비밀번호 (네 자 이상)<input id="pw" type="password" maxlength="30" autocapitalize="off" autocomplete="current-password"></label>
+  <div class="terms">
+    <strong>개인정보 수집 및 이용 동의</strong>
+    <p>목적: 성경읽기 기록과 확인 (교역자와 담당 선생님이 봅니다)</p>
+    <p>항목: <span id="items">이름, 학년, 반, 비밀번호, 성경읽기 기록</span></p>
+    <p>보유 기간: 2027년 12월 31일까지 이용하고 지체 없이 파기</p>
+    <label class="agree"><input type="checkbox" id="agree">동의합니다</label>
+  </div>
+  <p class="say" id="say" role="status"></p>
+  <button class="solid" id="go">들어가기</button>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <div class="bar"><h1>2027 성경 읽기표</h1><button type="button" id="me"></button></div>
+    <nav class="months" id="months" aria-label="월"></nav>
+  </header>
+  <main>
+    <div class="sum"><b id="month"></b><span id="year"></span></div>
+    <div id="weeks"></div>
+    <p class="key" id="key"></p>
+  </main>
+</div>
+<div id="day" hidden>
+  <header>
+    <div class="bar"><button type="button" id="back">목록</button><h1 id="dayTitle"></h1></div>
+    <nav class="tabs" id="tabs"><button type="button" data-v="read">본문</button><button type="button" data-v="note">해설과 적용</button></nav>
+  </header>
+  <main id="dayBody"></main>
+</div>
+<p class="note" id="note" role="status" hidden></p>
+
+<dialog id="out">
+  <h2 id="outName"></h2>
+  <p>이 휴대폰에서 나갈까요? 지금까지의 기록은 그대로 남습니다.</p>
+  <button type="button" class="solid" id="leave">나가기</button>
+  <button type="button" class="plain" id="stay">닫기</button>
+</dialog>
+
+<script src="config.js"></script>
+<script src="plan.js"></script>
+<script src="student.js"></script>
+</body>
+</html>
