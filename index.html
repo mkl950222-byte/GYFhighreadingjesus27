@@ -16,13 +16,15 @@
 <form class="gate" id="gate" hidden>
   <h1>2027 리딩지저스<br>성경 읽기표</h1>
   <label>이름<input id="name" autocomplete="name" maxlength="20" required></label>
-  <div class="pick"><span>학년</span><div id="grade"></div></div>
-  <div class="pick" hidden><span>반</span><div id="room"></div></div>
-  <label>비밀번호 (네 자 이상)<input id="pw" type="password" maxlength="30" autocapitalize="off" autocomplete="current-password"></label>
+  <div class="pick"><span>직분</span><div id="role" class="two"></div></div>
+  <label>생년월일 (숫자 8자리)<input id="birth" inputmode="numeric" maxlength="10" placeholder="20100315" autocomplete="off"></label>
+  <div class="pick" id="gradeBox" hidden><span id="gradeName">학년</span><div id="grade"></div></div>
+  <div class="pick" hidden><span id="roomName">반</span><div id="room"></div></div>
+  <label>비밀번호<input id="pw" type="password" maxlength="100" autocapitalize="off" autocomplete="current-password"></label>
   <div class="terms">
     <strong>개인정보 수집 및 이용 동의</strong>
-    <p>목적: 성경읽기 기록과 확인 (교역자와 담당 선생님이 봅니다)</p>
-    <p>항목: <span id="items">이름, 학년, 반, 비밀번호, 성경읽기 기록</span></p>
+    <p>목적: 본인 확인, 성경읽기 기록과 확인 (교역자와 담당 선생님이 봅니다)</p>
+    <p>항목: <span id="items">이름, 직분, 생년월일, 비밀번호</span></p>
     <p>보유 기간: 2027년 12월 31일까지 이용하고 지체 없이 파기</p>
     <label class="agree"><input type="checkbox" id="agree">동의합니다</label>
   </div>

@@ -1,52 +1,15 @@
-const key = location.hash.slice(1), kind = key[0];
-let me = keep.get('staff'), people = null, month = FIRST_MONTH, picked = null, fresh = '';
-if (me && key && me.key !== key) me = null;   // 다른 링크로 열면 새로 들어갑니다
+let me = keep.get('staff'), people = null, month = FIRST_MONTH, picked = null;
 
 const SAY = {
-  ...PW, wrong: '비밀번호가 다릅니다. 잊었다면 기록 시트를 맡은 교역자께 말씀해 주세요.',
-  key: '쓸 수 없는 링크입니다. 새 링크를 받아 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.',
-  cls: '학년과 반을 골라 주세요.', blank: '빈칸을 모두 채워 주세요.',
-  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 명단에서 빠졌거나 다른 반으로 옮긴 학생입니다.'
+  ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
+  gone: '이미 명단에서 빠졌거나 다른 반으로 옮긴 학생입니다.'
 };
-function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function open() {
-  $('#gate').hidden = !!me; $('#app').hidden = !me;
-  if (me) $('#me').textContent = me.who;
+  $('#app').hidden = !me;
+  if (me) $('#me').textContent = me.who; else location.replace('./');
 }
-function leave(t) { me = null; people = null; keep.set('staff', null); $('#box').replaceChildren(); $('#waiting').replaceChildren(); $('#card').close(); note(''); open(); say(t || ''); }
-
-$('#kind').textContent = kind === 'p' ? '교역자' : kind === 't' ? '선생님' : '';
-$('#clergy').hidden = kind !== 'p';
-$('#teacher').hidden = kind !== 't';
-$('#items').textContent = kind === 'p' ? '부서, 직분, 비밀번호' : '이름, 담당하는 학년과 반, 담임·보조 구분, 비밀번호';
-const askAgain = () => { fresh = ''; $('#go').textContent = '들어가기'; say(''); };
-pickClass($('#grade'), $('#room'), askAgain);
-pickOne($('#role'), [['lead', '담임'], ['assist', '보조교사']], askAgain);
-for (const s of ['#dept', '#title', '#name', '#pw']) $(s).oninput = askAgain;
-if (kind !== 'p' && kind !== 't') { $('#go').hidden = $('#pwBox').hidden = $('#terms').hidden = true; say('받으신 교역자용 또는 선생님용 링크로 열어 주세요.'); }
-
-$('#gate').onsubmit = async e => {
-  e.preventDefault();
-  if (!$('#agree').checked) return say(SAY.agree, true);
-  $('#go').disabled = true;
-  say('잠시만 기다려 주세요.');
-  const form = kind === 'p'
-    ? { dept: $('#dept').value, title: $('#title').value }
-    : { name: $('#name').value, cls: $('#room').value, role: $('#role').value };
-  form.pw = $('#pw').value;
-  const same = JSON.stringify(form);
-  try {
-    const r = await api({ do: 'staff', key, ...form, agree: true, create: fresh === same });
-    if (r.fresh) {
-      fresh = same;
-      $('#go').textContent = '새로 시작하기';
-      say(`${r.who}, 처음 시작합니다. 맞는지 보고 비밀번호를 기억해 두세요.`);
-    } else if (r.token) { me = { key, token: r.token, who: r.who }; keep.set('staff', me); $('#pw').value = ''; askAgain(); open(); load(); }
-    else say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
-  } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
-  $('#go').disabled = false;
-};
+function leave() { me = null; people = null; keep.set('staff', null); open(); }
 
 async function load() {
   if (!me) return;
@@ -55,7 +18,7 @@ async function load() {
   try {
     const r = await api({ do: 'all', token: me.token });
     if (me !== who) return;
-    if (r.error === 'auth') return leave('다시 들어와 주세요.');
+    if (r.error === 'auth') return leave();
     if (r.error === 'pending') {
       people = null; draw(); note('');
       return $('#box').replaceChildren(el('p', 'empty', '교역자가 확인하면 기록이 보입니다.'));
@@ -68,12 +31,12 @@ async function load() {
 }
 $('#note').onclick = load;
 
-/* 처음 들어온 선생님을 교역자가 확인합니다 */
+/* 처음 들어온 교역자와 선생님을 먼저 허용된 교역자가 확인합니다 */
 function ask(w) {
   const row = el('div', 'ask'), yes = el('button', '', '허용'), no = el('button', '', '거절');
   const send = async ok => {
     yes.disabled = no.disabled = true;
-    try { const r = await api({ do: 'allow', token: me.token, id: w.id, ok }); if (r.error === 'auth') return leave('다시 들어와 주세요.'); await load(); }
+    try { const r = await api({ do: 'allow', token: me.token, id: w.id, ok }); if (r.error === 'auth') return leave(); await load(); }
     catch { yes.disabled = no.disabled = false; note('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
   };
   yes.type = no.type = 'button';
@@ -130,7 +93,7 @@ async function change(body) {
   $('#save').disabled = $('#drop').disabled = true;
   try {
     const r = await api({ ...body, token: me.token, id: picked.id });
-    if (r.error === 'auth') leave('다시 들어와 주세요.');
+    if (r.error === 'auth') leave();
     else if (r.error) $('#eSay').textContent = SAY[r.error] || '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.';
     else { $('#card').close(); await load(); }
   } catch { $('#eSay').textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
@@ -145,7 +108,7 @@ $('#reset').onclick = async () => {
   $('#reset').disabled = true;
   try {
     const r = await api({ do: 'reset', token: me.token, id: picked.id });
-    if (r.error === 'auth') leave('다시 들어와 주세요.');
+    if (r.error === 'auth') leave();
     else if (r.pw) $('#eSay').replaceChildren('새 비밀번호', el('b', '', r.pw));
     else $('#eSay').textContent = SAY[r.error] || '만들지 못했습니다. 잠시 뒤 다시 해 주세요.';
   } catch { $('#eSay').textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }

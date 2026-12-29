@@ -5,35 +5,52 @@ let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
 const store = () => keep.set('me', me);
 
-/* 들어가기 */
-const SAY = { name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.', ...PW };
+/* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
+const SAY = {
+  ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
+  birth: '생년월일을 숫자 8자리로 적어 주세요. 예: 20100315', cls: '학년과 반을 골라 주세요.'
+};
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
 function askAgain() { fresh = ''; $('#go').textContent = '들어가기'; say(''); }
-$('#name').oninput = $('#pw').oninput = askAgain;
+$('#name').oninput = $('#pw').oninput = $('#birth').oninput = askAgain;
 $('#agree').checked = !!keep.get('agree');
 pickClass($('#grade'), $('#room'), askAgain);
+pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사']], role => {
+  const has = role !== 'clergy', mine = role === 'student';
+  askAgain();
+  $('#gradeBox').hidden = !has;
+  $('#room').parentNode.hidden = !has || !$('#room').children.length;
+  $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
+  $('#roomName').textContent = mine ? '반' : '담당하는 반';
+  $('#items').textContent = `이름, 직분, 생년월일, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호${mine ? ', 성경읽기 기록' : ''}`;
+});
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), cls = $('#room').value, pw = $('#pw').value;
-  if (!cls) return say(SAY.cls, true);
-  if (!$('#agree').checked) return say(SAY.agree, true);
-  if (pw.length < 4) return say(SAY.pw, true);
+  const name = $('#name').value.trim(), role = $('#role').value, cls = role === 'clergy' ? '' : $('#room').value;
+  const birth = $('#birth').value.replace(/\D/g, ''), pw = $('#pw').value, same = JSON.stringify([name, role, birth, cls]);
+  const lack = !role ? 'role' : birth.length !== 8 ? 'birth' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !$('#agree').checked ? 'agree' : '';
+  if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
-    const r = await api({ do: 'enter', name, cls, pw, agree: true, create: fresh === name + cls });
+    const r = await api({ do: role === 'student' ? 'join' : 'staff', role, name, birth, cls, pw, agree: true, create: fresh === same });
     if (r.fresh) {
-      fresh = name + cls;
+      fresh = same;
       $('#go').textContent = '새로 시작하기';
-      say(`${CLASSES[cls]} ${name}, 처음 시작합니다. 이름과 반이 맞는지 보고 비밀번호를 기억해 두세요.`);
-    } else if (r.error) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
-    else { me = { token: r.token, name: r.name, marks: r.marks, wait: {} }; store(); keep.set('agree', 1); askAgain(); $('#pw').value = ''; open(); }
+      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
+    } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
+    else {
+      keep.set('agree', 1); askAgain(); $('#pw').value = '';
+      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {} }; store(); open(); }
+      else { keep.set('staff', { token: r.token, who: r.who }); open(); }
+    }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
 };
 
 /* 월별 화면 */
 function open() {
+  if (!me && keep.get('staff')) return location.replace('staff.html');
   $('#gate').hidden = !!me;
   $('#app').hidden = !me;
   if (me) { $('#me').textContent = me.name; draw(); }
@@ -171,7 +188,7 @@ $('#leave').onclick = async () => {
     await sync();
     if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
-  me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
+  me = null; store(); $('#out').close(); $('#name').value = $('#birth').value = ''; note(''); open();
 };
 
 open();
