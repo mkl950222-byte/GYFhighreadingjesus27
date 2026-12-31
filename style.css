@@ -269,7 +269,8 @@ html.under { overflow: hidden; }
 .book .back { transform: rotateY(180deg); }
 .book .leaf.go { transition: transform var(--ms) cubic-bezier(.3, .1, .25, 1); }
 .book .leaf.go i { transition: opacity var(--ms) linear; }
-.book .flow { position: absolute; top: 24px; bottom: 22px; left: clamp(22px, 3.4vw, 44px); right: clamp(22px, 3.4vw, 44px); column-fill: auto; column-count: 1; column-gap: calc(2 * clamp(22px, 3.4vw, 44px)); will-change: transform; }
+.book .no { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--sub); }
+.book .flow { position: absolute; top: 24px; bottom: 40px; left: clamp(22px, 3.4vw, 44px); right: clamp(22px, 3.4vw, 44px); column-fill: auto; column-count: 1; column-gap: calc(2 * clamp(22px, 3.4vw, 44px)); will-change: transform; }
 .book .page > i { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgb(20 28 38 / .30), rgb(20 28 38 / .06) 60%, rgb(20 28 38 / .14)); }
 .book .left::after, .book .right::after, .book .leaf .page::after { content: ''; position: absolute; top: 0; bottom: 0; width: 34px; pointer-events: none; }
 .book .left::after, .book .back::after { right: 0; background: linear-gradient(270deg, rgb(20 28 38 / .13), transparent); }
@@ -277,13 +278,12 @@ html.under { overflow: hidden; }
 #dayBody .book h2:first-child { margin-top: 0; }
 .book h2, .book h3 { break-after: avoid; }
 .book .v { orphans: 2; widows: 2; }
-.turn { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; }
+.turn { display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 64px; }
 .turn .plain { height: 48px; font-size: 15px; font-weight: 700; color: var(--navy); }
 .turn .plain:first-child { justify-self: start; }
 .turn .plain:first-child:disabled { visibility: hidden; }
-.turn span { font-size: 14px; color: var(--sub); }
-.turn .plain:nth-child(3) { justify-self: end; }
-#dayBody .turn .solid { grid-column: 3; justify-self: end; width: auto; height: 46px; margin: 0; padding: 0 18px; font-size: 15px; }
+.turn .plain:nth-child(2) { justify-self: end; }
+#dayBody .turn .solid { grid-column: 2; justify-self: end; width: auto; height: 46px; margin: 0; padding: 0 18px; font-size: 15px; }
 .booked { overflow: hidden; overflow: clip; height: 100vh; height: 100dvh; }
 .film.shut { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .film.shut strong, .film.shut span { color: var(--sub); font-weight: 400; }

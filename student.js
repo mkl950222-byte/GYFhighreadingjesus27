@@ -403,23 +403,23 @@ function lay(box, text, done, nodes, at) {
   if (!on) { text.replaceChildren(...nodes); if (done.parentNode !== box) box.append(done); done.hidden = false; return; }
   spot = 0;
   scrollTo(0, 0);
-  const book = el('div', 'book'), leaf = el('div', 'leaf'), bar = el('div', 'turn'), back = el('button', 'plain', '이전 쪽'), next = el('button', 'plain', '다음 쪽'), no = el('span');
+  const book = el('div', 'book'), leaf = el('div', 'leaf'), bar = el('div', 'turn'), back = el('button', 'plain', '이전 쪽'), next = el('button', 'plain', '다음 쪽');
   const sheet = side => {
-    const p = el('div', 'page ' + side), flow = el('div', 'flow'), shade = el('i');
+    const p = el('div', 'page ' + side), flow = el('div', 'flow'), shade = el('i'), no = el('span', 'no');
     flow.append(...(side === 'left' ? nodes : nodes.map(n => n.cloneNode(true))));
     if (side !== 'left' && side !== 'right') p.setAttribute('aria-hidden', true);
-    p.append(flow, shade);
-    return { p, flow, shade };
+    p.append(flow, no, shade);
+    return { p, flow, shade, no };
   };
   const L = sheet('left'), R = sheet('right'), F = sheet('front'), B = sheet('back');
-  leaf.append(F.p, B.p); book.append(L.p, R.p, leaf); bar.append(back, no, next);
+  leaf.append(F.p, B.p); book.append(L.p, R.p, leaf); bar.append(back, next);
   back.type = next.type = 'button';
   text.replaceChildren(book, bar); bar.append(done);
   const top = book.getBoundingClientRect().top + scrollY, w = book.clientWidth / 2;
   book.style.height = Math.max(320, innerHeight - top - 76) + 'px';
   const inner = L.flow.clientWidth, count = Math.max(1, Math.round((L.flow.scrollWidth + w - inner) / w)), last = Math.floor((count - 1) / 2);
   let k = Math.min(last, Math.round(at * last)), way = 0, t = 0, timer = 0;
-  const put = (s, n) => { s.flow.style.transform = `translate3d(${-n * w}px,0,0)`; s.flow.style.visibility = n >= 0 && n < count ? '' : 'hidden'; };
+  const put = (s, n) => { s.flow.style.transform = `translate3d(${-n * w}px,0,0)`; s.flow.style.visibility = n >= 0 && n < count ? '' : 'hidden'; s.no.textContent = n >= 0 && n < count ? `${n + 1}/${count}` : ''; };
   const bend = v => {
     t = v;
     leaf.style.transform = `rotateY(${-180 * (way > 0 ? v : 1 - v)}deg)`;
@@ -431,7 +431,6 @@ function lay(box, text, done, nodes, at) {
     clearTimeout(timer); way = 0; leaf.classList.remove('go'); leaf.style.visibility = 'hidden';
     put(L, 2 * k); put(R, 2 * k + 1); L.shade.style.opacity = R.shade.style.opacity = 0;
     spot = last ? k / last : 0;
-    no.textContent = `${2 * k + 1}${2 * k + 1 < count ? `, ${2 * k + 2}` : ''} / ${count}쪽`;
     back.disabled = !k; next.hidden = k === last; done.hidden = k !== last;
   };
   const start = d => {
