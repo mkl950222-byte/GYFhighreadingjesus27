@@ -10,11 +10,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=04740569">
+<link rel="stylesheet" href="style.css?v=90f95188">
 </head>
 <body>
 <form class="gate" id="gate" hidden>
-  <h1>리딩지저스</h1>
+  <div class="head"><h1>리딩지저스</h1><button type="button" class="guide">이용 방법</button></div>
   <div class="pick"><span>직분</span><div id="role" class="two"></div></div>
   <label>이름<input id="name" autocomplete="name" maxlength="20" required></label>
   <div class="pick" id="gradeBox" hidden><span id="gradeName">학년</span><div id="grade"></div></div>
@@ -29,7 +29,7 @@
   </div>
   <p class="say" id="say" role="status"></p>
   <button class="solid" id="go">들어가기</button>
-  <button type="button" class="plain report">불편 사항 접수</button>
+  <div class="foot"><button type="button" class="plain report">불편 사항 접수</button></div>
 </form>
 
 <div id="app" hidden>
@@ -41,7 +41,7 @@
     <div class="sum"><b id="month"></b><span id="year"></span></div>
     <div id="weeks"></div>
     <p class="key" id="key"></p>
-    <button type="button" class="plain report">불편 사항 접수</button>
+    <div class="foot"><button type="button" class="plain guide">이용 방법</button><button type="button" class="plain report">불편 사항 접수</button></div>
   </main>
 </div>
 <div id="day" hidden>
@@ -60,8 +60,8 @@
   <button type="button" class="plain" id="stay">닫기</button>
 </dialog>
 
-<script src="config.js?v=04740569"></script>
-<script src="plan.js?v=04740569"></script>
-<script src="student.js?v=04740569"></script>
+<script src="config.js?v=90f95188"></script>
+<script src="plan.js?v=90f95188"></script>
+<script src="student.js?v=90f95188"></script>
 </body>
 </html>
