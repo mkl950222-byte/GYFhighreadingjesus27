@@ -127,3 +127,11 @@ main .foot { margin-bottom: 24px; }
 .how .solid { margin-top: 22px; }
 dialog textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #aeb7c2; border-radius: 4px; font: inherit; font-size: 17px; line-height: 1.5; color: var(--ink); resize: none; outline: 0; }
 dialog textarea:focus, dialog textarea:focus-visible { outline: 0; border-color: var(--navy); }
+.top { max-width: 440px; margin: 14px 0 24px; padding: 18px 20px 14px; background: var(--tint); border-top: 2px solid var(--navy); }
+.top h2 { font-size: 17px; }
+.top ol { list-style: none; padding: 0; margin: 8px 0; }
+.top li { display: grid; grid-template-columns: 44px auto 1fr auto; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.top b { color: var(--navy); }
+.top strong { font-size: 17px; }
+.top span, .top p { font-size: 13.5px; color: var(--sub); }
+.top i { font-style: normal; font-weight: 700; }

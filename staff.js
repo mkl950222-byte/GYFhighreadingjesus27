@@ -26,6 +26,7 @@ async function load() {
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
     $('#waiting').replaceChildren(...r.waiting.map(ask));
+    best(r.top || []);
     people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     note(''); draw();
   } catch { if (me === who) { note('기록을 불러오지 못했습니다. 누르면 다시 불러옵니다.'); } }
@@ -44,6 +45,19 @@ function ask(w) {
   yes.onclick = () => send(true); no.onclick = () => send(false);
   row.append(el('span', '', w.who), yes, no);
   return row;
+}
+
+/* 연말 1, 2, 3등 */
+function best(top) {
+  $('#top').hidden = !top.length;
+  if (!top.length) return;
+  const list = el('ol');
+  for (const p of top) {
+    const row = el('li');
+    row.append(el('b', '', p.rank + '등'), el('strong', '', p.name), el('span', '', CLASSES[p.cls]), el('i', '', p.days + '일'));
+    list.append(row);
+  }
+  $('#top').replaceChildren(el('h2', '', '2027 성경읽기 1, 2, 3등'), list, el('p', '', `전체 ${DAYS.length}일 가운데 읽은 날 수입니다. 날 수가 같으면 같은 등수입니다.`));
 }
 
 function draw() {
