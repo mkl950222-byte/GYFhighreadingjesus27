@@ -25,7 +25,7 @@ async function load() {
     }
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
-    $('#waiting').replaceChildren(...r.waiting.map(ask));
+    $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
     best(r.top || []); team = r.staff; chief = r.all;
     people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     note(''); draw();
@@ -34,16 +34,16 @@ async function load() {
 $('#note').onclick = load;
 
 /* 처음 들어온 교역자와 선생님을 먼저 허용된 교역자가 확인합니다 */
-function ask(w) {
+function ask(w, pw) {
   const row = el('div', 'ask'), yes = el('button', '', '허용'), no = el('button', '', '거절');
   const send = async ok => {
     yes.disabled = no.disabled = true;
-    try { const r = await api({ do: 'allow', token: me.token, id: w.id, ok }); if (r.error === 'auth') return leave(); await load(); }
+    try { const r = await api({ do: pw ? 'newpw' : 'allow', token: me.token, id: w.id, ok }); if (r.error === 'auth') return leave(); await load(); }
     catch { yes.disabled = no.disabled = false; note('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
   };
   yes.type = no.type = 'button';
   yes.onclick = () => send(true); no.onclick = () => send(false);
-  row.append(el('span', '', w.who), yes, no);
+  row.append(pw ? el('span', '', `${w.who}, 새 비밀번호 신청 (${w.at}). 본인에게 확인한 뒤 허용해 주세요.`) : el('span', '', w.who), yes, no);
   return row;
 }
 

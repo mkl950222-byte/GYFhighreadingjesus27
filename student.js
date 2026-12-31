@@ -8,10 +8,31 @@ const store = () => keep.set('me', me);
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
-  cls: '학년과 반을 골라 주세요.'
+  cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.',
+  code: '숫자가 다릅니다. 메일을 다시 확인해 주세요.', late: '숫자를 쓸 수 있는 시간이 지났습니다. 처음부터 다시 신청해 주세요.', many: '오늘은 더 신청할 수 없습니다. 내일 다시 해 주세요.'
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
-function askAgain() { fresh = ''; $('#go').textContent = '들어가기'; say(''); }
+function askAgain() { fresh = ''; $('#go').textContent = lost ? '비밀번호 바꾸기' : '들어가기'; $('#codeBox').hidden = true; $('#code').value = ''; say(''); }
+/* 비밀번호를 잊었을 때: 같은 칸에 새 비밀번호를 적어 신청합니다 */
+let lost = false;
+function setLost(on) {
+  lost = on; $('#pw').value = '';
+  $('#pw').autocomplete = on ? 'new-password' : 'current-password';
+  $('#pwName').textContent = on ? '새로 쓸 비밀번호' : '비밀번호 (숫자, 문자, 특수 기호)';
+  $('#terms').hidden = on;
+  $('#lost').textContent = on ? '로그인으로 돌아가기' : '비밀번호를 잊었어요';
+  askAgain();
+}
+$('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름, 반을 적고 새로 쓸 비밀번호를 정해 주세요.'); };
+async function change(role, name, cls, pw) {
+  const code = !$('#codeBox').hidden;
+  if (code && !$('#code').value.trim()) return say('메일로 받은 숫자를 적어 주세요.', true);
+  const r = await api(code ? { do: 'code', name, code: $('#code').value } : { do: 'forgot', role, name, cls, pw });
+  if (r.error) return say(SAY[r.error] || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
+  if (r.code) { $('#codeBox').hidden = false; $('#go').textContent = '확인'; $('#code').focus(); return say('관리자 메일로 여섯 자리 숫자를 보냈습니다. 30분 안에 적어 주세요.'); }
+  setLost(false);
+  say(code ? '비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.' : `신청했습니다. ${role === 'student' ? '담당 선생님이나 교역자께' : '교역자께'} 말씀해 주세요. 허용하면 새 비밀번호로 들어올 수 있습니다.`);
+}
 $('#name').oninput = $('#pw').oninput = askAgain;
 function see(on) { $('#pw').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }
 $('#see').onclick = () => see($('#pw').type === 'password');
@@ -30,11 +51,12 @@ $('#gate').onsubmit = async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), role = $('#role').value, cls = role === 'clergy' ? '' : $('#room').value;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? 'role' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
+    if (lost) { await change(role, name, cls, pw); $('#go').disabled = false; return; }
     const r = await api({ do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same });
     if (r.fresh) {
       fresh = same;
@@ -129,8 +151,7 @@ const VER = {
   krv: ['개역한글'],
   gae: ['개역개정', '누르면 대한성서공회 성경읽기에서 열립니다.', (b, c) => `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${BOOKS[b][0]}&chap=${c}&sec=1`],
   snt: ['새번역', '누르면 대한성서공회 성경읽기에서 열립니다.', (b, c) => `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=SAENEW&book=${BOOKS[b][0]}&chap=${c}&sec=1`],
-  esv: ['ESV', '누르면 ESV 공식 사이트(esv.org)에서 열립니다.', (b, c) => `https://www.esv.org/${BOOKS[b][1]}+${c}/`],
-  msg: ['메시지', '영어 메시지 성경(The Message)입니다. 누르면 YouVersion(bible.com)에서 열립니다.', (b, c) => `https://www.bible.com/bible/97/${BOOKS[b][0].toUpperCase().replace('JNH', 'JON')}.${c}.MSG`]
+  esv: ['ESV', '누르면 ESV 공식 사이트(esv.org)에서 열립니다.', (b, c) => `https://www.esv.org/${BOOKS[b][1]}+${c}/`]
 };
 const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
