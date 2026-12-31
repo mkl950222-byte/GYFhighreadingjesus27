@@ -14,7 +14,7 @@ const keep = {
 const PW = {
   agree: '개인정보 수집 및 이용에 동의해 주셔야 들어갈 수 있습니다.',
   pw: '비밀번호를 적어 주세요.',
-  wrong: '비밀번호가 다릅니다. 잊었다면 비밀번호를 잊었어요를 눌러 주세요.',
+  wrong: '비밀번호가 다릅니다. 잊었다면 비밀번호 바꾸기를 눌러 주세요.',
   asked: '새 비밀번호가 아직 허용되지 않았습니다. 교역자께 말씀해 주세요.',
   wait: '비밀번호가 여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.'
 };
@@ -88,37 +88,13 @@ for (const b of document.querySelectorAll('.install')) {
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 addEventListener('appinstalled', () => { for (const b of document.querySelectorAll('.install')) b.hidden = true; });
-/* 들어와 있는 사람의 비밀번호 바꾸기 */
-for (const open of document.querySelectorAll('.mypw')) open.onclick = () => {
-  const box = el('dialog'), label = el('label', '', '새 비밀번호 (숫자, 문자, 특수 기호)'), pw = el('input'), say = el('p', 'bad');
-  const send = el('button', 'solid', '바꾸기'), close = el('button', 'plain', '닫기');
-  pw.maxLength = 100; pw.autocomplete = 'new-password'; pw.autocapitalize = 'off'; pw.spellcheck = false; label.append(pw);
-  say.setAttribute('role', 'status'); send.type = close.type = 'button';
-  box.append(el('h2', '', '비밀번호 바꾸기'), label, say, send, close);
-  pw.oninput = () => { say.textContent = ''; };
-  close.onclick = () => box.close(); box.onclose = () => box.remove();
-  send.onclick = async () => {
-    if (!pw.value) { say.textContent = PW.pw; return; }
-    send.disabled = true;
-    try {
-      const r = await api({ do: 'setpw', token: me.token, pw: pw.value });
-      if (r.token) {
-        me = { ...me, token: r.token }; keep.set(document.querySelector('#gate') ? 'me' : 'staff', me);
-        label.replaceWith(el('p', '', '비밀번호를 바꿨습니다. 다음에 들어올 때 새 비밀번호를 적어 주세요.')); send.remove(); say.remove(); return;
-      }
-      say.textContent = r.error === 'auth' ? '나갔다가 다시 들어온 뒤 바꿔 주세요.' : '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.';
-    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
-    send.disabled = false;
-  };
-  document.body.append(box); box.showModal();
-};
-/* 불편 사항 접수: 어느 화면에서든 같은 창을 엽니다 */
+/* 건의사항: 어느 화면에서든 같은 창을 엽니다 */
 for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
   const say = el('p', 'bad'), send = el('button', 'solid', '보내기'), close = el('button', 'plain', '닫기');
   say.setAttribute('role', 'status'); send.type = close.type = 'button';
   text.maxLength = 1000; text.rows = 5; label.append(text);
-  box.append(el('h2', '', '불편 사항 접수'),
+  box.append(el('h2', '', '건의사항'),
     el('p', '', user ? '적은 내용은 이름과 함께 고등부 담당자에게 메일로 갑니다.' : '적은 내용은 고등부 담당자에게 메일로 갑니다. 답이 필요하면 이름도 적어 주세요.'), label, say, send, close);
   text.oninput = () => { say.textContent = ''; };
   close.onclick = () => box.close();

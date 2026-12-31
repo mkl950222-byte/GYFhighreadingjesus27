@@ -26,7 +26,7 @@ function setLost(on) {
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = on ? '새로 쓸 비밀번호' : '비밀번호 (숫자, 문자, 특수 기호)';
   $('#terms').hidden = on;
-  $('#lost').textContent = on ? '로그인으로 돌아가기' : '비밀번호를 잊었어요';
+  $('#lost').textContent = on ? '로그인으로 돌아가기' : '비밀번호 바꾸기';
   askAgain();
 }
 $('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름, 반을 적고 새로 쓸 비밀번호를 정해 주세요.'); };
@@ -357,6 +357,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
 });
 
+/* 성경 읽기와 설정 */
+[...$('#pages').children].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
 $('#leave').onclick = async () => {

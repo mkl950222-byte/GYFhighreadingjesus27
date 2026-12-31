@@ -182,8 +182,8 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 /* 컴퓨터: 오늘 칸은 왼쪽에 붙어 있고 읽기표는 오른쪽에 */
 @media (min-width: 1000px) {
   #app:not(.wide) main { max-width: 1120px; display: grid; grid-template-columns: 320px 1fr; column-gap: 56px; align-items: start; }
-  #app:not(.wide) .bar, #app:not(.wide) .months { max-width: 1120px; }
-  #app:not(.wide) .now-box { grid-row: 1 / span 9; position: sticky; top: 120px; margin-top: 26px; }
+  #app:not(.wide) .bar, #app:not(.wide) .tabs, #app:not(.wide) .months { max-width: 1120px; }
+  #app:not(.wide) .now-box { grid-row: 1 / span 9; position: sticky; top: 166px; margin-top: 26px; }
   #app:not(.wide) main > :not(.now-box) { grid-column: 2; }
   #app:not(.wide) .word { flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 0; }
   #app:not(.wide) #word { font-size: 19px; }
@@ -216,3 +216,9 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 .missed h2 { font-size: 18px; color: var(--navy); margin: 0; }
 .missed p { font-size: 14px; color: var(--sub); margin: 6px 0 8px; }
 .missed .day { grid-template-columns: 1fr; }
+#app:not(.setting) .set, .setting main > :not(.set), .setting .months { display: none !important; }
+.setting main { display: block !important; }
+.set { padding: 14px 0 40px; }
+.set button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; font-size: 17px; font-weight: 700; text-align: left; border-bottom: 1px solid var(--line); }
+.set button[hidden] { display: none; }
+.set button::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid var(--navy); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
