@@ -64,7 +64,10 @@ $('#gate').onsubmit = async e => {
     if (r.fresh) {
       fresh = same;
       $('#go').textContent = '새로 시작하기';
-      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
+      say(`${r.who || `${CLASSES[cls]} ${name}`}, ${r.hold ? '출석부에 없는 이름이라 교역자가 허용해야 들어올 수 있습니다.' : '처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.'}`);
+    } else if (r.hold) {
+      fresh = ''; $('#go').textContent = '들어가기';
+      say('교역자의 허용을 기다리고 있습니다. 허용된 뒤 같은 이름과 비밀번호로 들어와 주세요.');
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
