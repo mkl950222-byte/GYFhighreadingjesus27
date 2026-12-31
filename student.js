@@ -9,7 +9,7 @@ const host = parent !== window && parent.showTab ? parent : null;
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY, free = false;   // free: 시험해 보는 동안 모든 날짜가 열림
+let day = TODAY, free = true;   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
 let tried = '';   // 시험해 보는 동안 눌러 본 복습하는 날. 그날이 된 것처럼 못 읽은 말씀을 보여 줍니다
@@ -18,6 +18,12 @@ const resting = () => DAYS.some(x => x.key === turn() && x.text === '복습');
 const missed = on => { const i = DAYS.findIndex(x => x.key === turn()); return resting() ? DAYS.slice(0, i).filter(x => x.text !== '복습' && !on.has(x.key)) : []; };
 const canOpen = (x, on = marks()) => free || x.key === day || missed(on).includes(x);
 const marks = () => marksOf(me);
+/* 주일 강의도 그 주일에만 열립니다. 못 들은 강의는 복습하는 날에 들을 수 있습니다 */
+const NOT_YET = '강의는 그 주일에 열립니다. 못 들은 강의는 복습하는 날에 들을 수 있습니다.';
+const sunKey = w => dayKey(sunday(w));
+const hasHeard = w => (me.heard || []).includes(sunKey(w)) || !!(me.hear || {})[sunKey(w)];
+const unheard = () => { const r = resting() ? DAYS.find(x => x.key === turn()).w : 0; return PLAN.flatMap(([week], w) => w < r && FILMS[week] && !hasHeard(w) ? [w] : []); };
+const canHear = w => free || sunKey(w) === day || unheard().includes(w);
 const store = () => keep.set('me', me);
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
@@ -56,7 +62,7 @@ pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '�
   $('#room').parentNode.hidden = !has || !$('#room').children.length;
   $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
-  $('#items').textContent = `직분, 이름, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 성경읽기 기록`;
+  $('#items').textContent = `직분, 이름, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 성경읽기 기록, 강의 들은 기록`;
 });
 $('#gate').onsubmit = async e => {
   e.preventDefault();
@@ -79,7 +85,7 @@ $('#gate').onsubmit = async e => {
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
-      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {}, key: r.key }; store(); open(); }
+      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {}, heard: r.heard, key: r.key }; store(); open(); }
       else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
@@ -157,11 +163,17 @@ function hail(n, t) {
 function filmRow(x) {
   const b = el('button', 'film'), s = sunday(x.w), list = FILMS[x.week];
   b.type = 'button'; b.onclick = () => lecture(x.week);
-  b.append(el('small', '', `${s.getMonth() + 1}/${s.getDate()}(주일)`), el('strong', '', '강의 ' + list.map(f => f[1]).join(', ')), el('span', '', '영상 보기'));
+  if (!canHear(x.w)) { b.classList.add('shut'); b.setAttribute('aria-disabled', true); }
+  b.append(el('small', '', `${s.getMonth() + 1}/${s.getDate()}(주일)`), el('strong', '', '강의 ' + list.map(f => f[1]).join(', ')), el('span', '', hasHeard(x.w) ? '들었습니다' : canHear(x.w) ? '영상 보기' : '주일에 열림'));
   return b;
 }
 function lecture(week) {
-  const box = el('dialog', 'films'), close = el('button', 'solid', '닫기');
+  const w = PLAN.findIndex(p => p[0] === week);
+  if (!canHear(w)) return hail(0, NOT_YET);
+  const box = el('dialog', 'films'), close = el('button', 'plain', '닫기'), end = el('button', 'solid');
+  const paint = () => { const on = hasHeard(w); end.disabled = on; end.textContent = on ? '들은 강의로 표시했습니다' : '끝까지 들었습니다'; };
+  end.type = 'button'; paint();
+  end.onclick = () => { me.hear = { ...me.hear, [sunKey(w)]: 1 }; store(); paint(); draw(); later(700); };
   close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
   box.append(el('h2', '', `${week} 강의`));
   for (const [id, name, long] of FILMS[week]) {
@@ -171,7 +183,7 @@ function lecture(week) {
     a.href = 'https://www.youtube.com/watch?v=' + id; a.target = '_blank'; a.rel = 'noopener';
     p.append(a); box.append(f, p);
   }
-  box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
+  box.append(end, close); document.body.append(box); box.showModal(); box.scrollTop = 0;
 }
 /* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
 function drawToday() {
@@ -182,7 +194,7 @@ function drawToday() {
   $('#word').onclick = film ? () => lecture(film) : () => { location.hash = x.key.replace('/', '-'); };
   $('#did').hidden = !open && !film;
   const rest = !!x && x.text === '복습';
-  $('#did').textContent = film ? '강의 보기' : did ? '읽었습니다' : rest ? '복습 표시' : '말씀 읽기';
+  $('#did').textContent = film ? hasHeard(PLAN.findIndex(p => p[0] === film)) ? '들었습니다' : '강의 보기' : did ? '읽었습니다' : rest ? '복습 표시' : '말씀 읽기';
   $('#did').disabled = did && !rest;
   $('#did').setAttribute('aria-pressed', did);
   $('#did').onclick = film ? () => lecture(film) : () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
@@ -195,12 +207,17 @@ function drawToday() {
     t.onclick = () => { location.hash = l.key.replace('/', '-'); };
     cell.append(t); grid.append(cell);
   }
-  $('#missed').replaceChildren(el('h2', '', late.length ? `못 읽은 말씀 ${late.length}일` : '못 읽은 말씀이 없습니다'), el('p', '', (free && tried ? `${tried.replace('/', '월 ')}일 복습하는 날이 되면 이렇게 보입니다. ` : '') + (late.length ? `복습하는 날에만 열립니다. 읽고 한 구절을 쓰면 그날로 표시됩니다.${late.length > 12 ? ' 앞에서부터 열두 날씩 보입니다.' : ''}` : '그동안의 말씀을 모두 읽었습니다.')), ...(late.length ? [grid] : []));
+  $('#missed').replaceChildren(el('h2', '', late.length ? `못 읽은 말씀 ${late.length}일` : '못 읽은 말씀이 없습니다'), el('p', '', (free && tried ? `${tried.replace('/', '월 ')}일 복습하는 날이 되면 이렇게 보입니다. ` : '') + (late.length ? `복습하는 날에만 열립니다. 읽고 한 구절을 쓰면 그날로 표시됩니다.${late.length > 12 ? ' 앞에서부터 열두 날씩 보입니다.' : ''}` : '그동안의 말씀을 모두 읽었습니다.')), ...(late.length ? [grid] : []), ...lessons());
   const bell = keep.get('bell');
   $('#bell').hidden = !BELL;
   $('#bell').textContent = bell ? `알림 ${bell.at}` : '알림 받기';
   if (navigator.setAppBadge) (x && !did ? navigator.setAppBadge(1) : navigator.clearAppBadge()).catch(() => {});
   if (window.caches) caches.open('mine').then(b => b.put('marks', new Response(JSON.stringify([...on])))).catch(() => {});
+}
+/* 복습하는 날: 못 들은 강의도 모아 보여 줍니다 */
+function lessons() {
+  const list = unheard();
+  return [el('h2', 'more', list.length ? `못 들은 강의 ${list.length}편` : '못 들은 강의가 없습니다'), ...list.map(w => filmRow(DAYS[w * 6]))];
 }
 /* 읽기 알림: 정한 시간에 휴대폰으로 알려 줍니다 */
 const clock = at => { const [h, m] = at.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; };
@@ -507,7 +524,7 @@ function count() {
   const on = marks(), list = DAYS.filter(x => x.m === month);
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
   drawToday();
-  $('#year').textContent = `전체 ${on.size} / ${DAYS.length}일`;
+  $('#year').textContent = `전체 ${on.size} / ${DAYS.length}일, 강의 ${heardOf(me).size} / ${SUNDAYS.length}편`;
 }
 
 /* 저장: 누른 것은 휴대폰에 먼저 남기고, 연결되면 보냅니다 */
@@ -515,23 +532,24 @@ function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function later(ms) { clearTimeout(timer); timer = setTimeout(sync, ms); }
 async function sync() {
   if (!me || busy) return;
-  const who = me, set = { ...me.wait }, any = Object.keys(set).length;
+  const who = me, set = { ...me.wait }, heard = { ...me.hear }, any = unsent(me);
   busy = true;
   try {
-    const r = await api(any ? { do: 'save', token: me.token, set } : { do: 'load', token: me.token });
+    const r = await api(any ? { do: 'save', token: me.token, set, heard } : { do: 'load', token: me.token });
     if (me !== who) return;
     if (r.error === 'pending') return host ? host.showTab('read') : location.replace('staff.html');
     if (r.error === 'auth' && host) return host.leave();
     if (r.error === 'auth') { me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
-    me.marks = r.marks;
-    const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
+    me.marks = r.marks; me.heard = r.heard || [];
+    const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)) || Object.keys(heard).some(k => !me.heard.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
     if (turned) { day = r.day; free = !!r.open; }
     if (r.key) me.key = r.key;
     if (r.bell) keep.set('bellkey', r.bell);
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
     for (const k in set) if (me.wait[k] === set[k]) delete me.wait[k];
-    store(); tries = 0; note(lost ? '날짜가 지나 저장되지 않은 표시가 있습니다. 말씀은 그날에만 표시할 수 있습니다.' : '');
+    for (const k in heard) delete me.hear[k];
+    store(); tries = 0; note(lost ? '날짜가 지나 저장되지 않은 표시가 있습니다. 말씀과 강의는 그날에만 표시할 수 있습니다.' : '');
     if (turned && !$('#day').hidden) showDay(); else if ((!any || lost || turned) && $('#day').hidden) draw();
   } catch {
     if (me !== who) return;
@@ -541,11 +559,11 @@ async function sync() {
   } finally {
     busy = false;
   }
-  if (Object.keys(me.wait).length) later(300);
+  if (unsent(me)) later(300);
 }
 addEventListener('online', () => later(0));
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
+  if (document.visibilityState === 'visible' || (me && unsent(me))) later(0);
 });
 
 const go = v => host ? host.showTab(v) : location.href = 'staff.html#' + v;
@@ -555,9 +573,9 @@ if (host) $('#staffPages .install').onclick = () => { $('#staffPages .install').
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
 $('#leave').onclick = async () => {
-  if (Object.keys(me.wait).length) {
+  if (unsent(me)) {
     await sync();
-    if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
+    if (me && unsent(me)) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
   if (keep.get('bell')) try { await bellOff(); } catch { $('#out').close(); note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); return; }
   bye();

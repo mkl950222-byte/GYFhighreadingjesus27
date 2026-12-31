@@ -30,12 +30,13 @@ function showTab(v) {
 $('#toRead').onclick = () => read();
 /* 성경 읽기에서 표시하고 바로 넘어온 것을 마저 저장합니다 */
 async function flush() {
-  const m = own(me), set = { ...m.wait };
-  if (!Object.keys(set).length) return;
-  const r = await api({ do: 'save', token: me.token, set });
+  const m = own(me), set = { ...m.wait }, heard = { ...m.hear };
+  if (!unsent(m)) return;
+  const r = await api({ do: 'save', token: me.token, set, heard });
   if (r.error || !me) return;
   const now = own(me);
-  now.marks = r.marks;
+  now.marks = r.marks; now.heard = r.heard;
+  for (const k in heard) if (now.hear) delete now.hear[k];
   for (const k in set) if (now.wait[k] === set[k]) delete now.wait[k];
   keep.set('me', now);
 }
@@ -47,7 +48,7 @@ function put(r) {
   data = r; made.clear();
   $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
   best(r.top || []); team = r.staff; chief = r.all;
-  people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  people = r.people.map(p => ({ ...p, on: new Set(p.marks), ear: new Set(p.heard || []) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   draw();
 }
 /* 누른 것을 화면에 먼저 반영하고 저장합니다. 저장하지 못하면 알리고 되돌립니다 */
@@ -129,17 +130,25 @@ function joined() {
 /* 본인 기록: 본인에게만 보입니다 */
 for (const b of $('#who').children) b.onclick = () => { whose = b.dataset.w; draw(); };
 function mine(list) {
-  const on = marksOf(own(me)), box = el('div', 'own');
+  const on = marksOf(own(me)), ear = heardOf(own(me)), box = el('div', 'own');
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
-  $('#people').textContent = `전체 ${on.size} / ${DAYS.length}일`;
+  $('#people').textContent = `전체 ${on.size} / ${DAYS.length}일, 강의 ${ear.size} / ${SUNDAYS.length}편`;
   box.append(el('p', '', '다른 교역자와 선생님에게는 보이지 않는 개인 기록입니다.'));
   let w = -1, grid;
-  for (const x of list) {
-    if (x.w !== w) { w = x.w; grid = el('div', 'six'); box.append(el('h2', '', x.week), grid); }
-    const did = on.has(x.key), cell = el('div', [did ? 'did' : '', x.key === TODAY ? 'now' : ''].join(' ').trim());
-    cell.setAttribute('role', 'img'); cell.setAttribute('aria-label', `${x.key} ${x.text} ${did ? '읽음' : '읽지 않음'}`);
-    cell.append(el('small', '', x.wd), el('b', '', String(x.d)));
+  const put = (x, did, say, top) => {
+    const cell = el('div', [did ? 'did' : '', x.film ? 'film-day' : '', x.key === TODAY ? 'now' : ''].join(' ').trim());
+    cell.style.gridColumn = x.film ? 1 : '월화수목금토'.indexOf(x.wd) + 2;
+    cell.setAttribute('role', 'img'); cell.setAttribute('aria-label', say);
+    cell.append(el('small', '', top), el('b', '', String(x.d)));
     grid.append(cell);
+  };
+  for (const x of list) {
+    if (x.w !== w) {
+      w = x.w; grid = el('div', 'six'); box.append(el('h2', '', x.week), grid);
+      const s = SUNDAYS.find(s => s.w === w);
+      if (s) put(s, ear.has(s.key), `${s.key} 강의 ${ear.has(s.key) ? '들음' : '듣지 않음'}`, '강의');
+    }
+    put(x, on.has(x.key), `${x.key} ${x.text} ${on.has(x.key) ? '읽음' : '읽지 않음'}`, x.wd);
   }
   $('#box').replaceChildren(box);
 }
@@ -168,26 +177,27 @@ function draw() {
   if (!people) return;
   if (!people.length) return $('#box').replaceChildren(el('p', 'empty', '아직 들어온 학생이 없습니다.'));
   if (made.has(month)) return $('#box').replaceChildren(made.get(month));
-  const cls = x => [x.wd === '월' ? 'mon' : '', x.key === TODAY ? 'now' : ''].join(' ').trim();
+  const cls = x => [x.film || (x.wd === '월' && !SUNDAYS.some(s => s.w === x.w && s.m === x.m)) ? 'mon' : '', x.key === TODAY ? 'now' : ''].join(' ').trim();
+  const cols = [...list, ...SUNDAYS.filter(x => x.m === month)].sort((a, b) => a.d - b.d);
   const table = el('table'), h = el('tr'), body = el('tbody'), thead = el('thead');
-  h.append(el('th', '', '이름'), el('th', '', '이달'), el('th', '', '전체'));
-  for (const x of list) { const t = el('th', cls(x), String(x.d)); t.append(el('br'), x.wd); h.append(t); }
+  h.append(el('th', '', '이름'), el('th', '', '이달'), el('th', '', '전체'), el('th', '', '강의'));
+  for (const x of cols) { const t = el('th', cls(x), String(x.d)); t.append(el('br'), x.film ? '강의' : x.wd); h.append(t); }
   thead.append(h);
   const num = (a, z) => { const c = el('td', 'n', String(a)); c.append(el('small', '', '/' + z)); return c; };
   for (const c of Object.keys(CLASSES).sort()) {
     const group = people.filter(p => p.cls === c);
     if (!group.length) continue;
     const r = el('tr', 'room'), rest = el('td');
-    rest.colSpan = list.length + 2;
+    rest.colSpan = cols.length + 3;
     r.append(el('th', '', CLASSES[c]), rest);
     body.append(r);
     for (const p of group) {
       const tr = el('tr'), th = el('th'), b = el('button', '', p.name);
       b.type = 'button'; b.onclick = () => show(p); th.append(b);
-      tr.append(th, num(list.filter(x => p.on.has(x.key)).length, list.length), num(p.on.size, DAYS.length));
-      for (const x of list) {
+      tr.append(th, num(list.filter(x => p.on.has(x.key)).length, list.length), num(p.on.size, DAYS.length), num(p.ear.size, SUNDAYS.length));
+      for (const x of cols) {
         const d = el('td', cls(x));
-        if (p.on.has(x.key)) { const i = el('i'); i.setAttribute('role', 'img'); i.setAttribute('aria-label', '읽음'); d.append(i); }
+        if ((x.film ? p.ear : p.on).has(x.key)) { const i = el('i', x.film ? 'ear' : ''); i.setAttribute('role', 'img'); i.setAttribute('aria-label', x.film ? '들음' : '읽음'); d.append(i); }
         tr.append(d);
       }
       body.append(tr);
@@ -225,9 +235,9 @@ $('#drop').onclick = () => {
 $('#close').onclick = () => $('#card').close();
 $('#leave').onclick = async () => {
   const m = own(me);
-  if (Object.keys(m.wait).length) {
+  if (unsent(m)) {
     try { await flush(); } catch {}
-    if (Object.keys(own(me).wait).length) return note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.');
+    if (unsent(own(me))) return note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.');
   }
   if (keep.get('bell')) try { await bellOff(); } catch { return note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
   leave();

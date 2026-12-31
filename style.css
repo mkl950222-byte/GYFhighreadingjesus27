@@ -244,7 +244,7 @@ dialog.films a { color: var(--navy); font-weight: 700; margin-left: 6px; white-s
 .own { max-width: 560px; padding: 0 18px 40px; }
 .own p { font-size: 14px; color: var(--sub); }
 .own h2 { font-size: 15px; margin: 18px 0 8px; }
-.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.six { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .six div { height: 52px; display: grid; align-content: center; text-align: center; border: 1px solid var(--line); border-radius: 4px; background: none; }
 .six small { font-size: 12px; line-height: 1.3; color: var(--sub); }
 .six b { font-size: 16px; line-height: 1.3; }
@@ -285,3 +285,11 @@ html.under { overflow: hidden; }
 .turn .plain:nth-child(3) { justify-self: end; }
 #dayBody .turn .solid { grid-column: 3; justify-self: end; width: auto; height: 46px; margin: 0; padding: 0 18px; font-size: 15px; }
 .booked { overflow: hidden; overflow: clip; height: 100vh; height: 100dvh; }
+.film.shut { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.film.shut strong, .film.shut span { color: var(--sub); font-weight: 400; }
+.missed h2.more { margin: 18px 0 10px; }
+.missed .film { background: var(--tint); }
+.six .film-day { background: var(--tint); border-color: var(--tint); }
+.six .film-day.did { background: #4f86b8; border-color: #4f86b8; }
+.six .film-day.did small { color: #fff; }
+td i.ear { border-radius: 3px; background: #4f86b8; }

@@ -39,12 +39,16 @@ function pickClass(grade, room, on) {
 }
 /* 표시한 날: 저장된 것에 아직 보내지 못한 것을 더합니다 */
 const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
+/* 강의가 있는 주일 */
+const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
+const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
+const unsent = m => Object.keys(m.wait).length + Object.keys(m.hear || {}).length;
 /* 교역자와 선생님 본인의 읽기 기록. 서버에서 받은 것이 있으면 새로 고칩니다 */
 function own(staff, r) {
   let m = keep.get('me');
   if (!m || m.token !== staff.token) m = { token: staff.token, name: staff.who, marks: [], wait: {} };
   m.name = staff.who;
-  if (r && r.mine) { m.marks = r.mine; m.key = r.key; }
+  if (r && r.mine) { m.marks = r.mine; m.heard = r.heard; m.key = r.key; }
   keep.set('me', m);
   return m;
 }
