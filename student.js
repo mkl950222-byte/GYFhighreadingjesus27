@@ -1,5 +1,9 @@
 const KEY = '수 여호수아 삿 사사기 룻 룻기 스 에스라 느 느헤미야 에 에스더 전 전도서 아 아가 사 이사야 렘 예레미야 애 예레미야애가 겔 에스겔 호 호세아 욜 요엘 암 아모스 옵 오바댜 욘 요나 미 미가 나 나훔 합 하박국 습 스바냐 학 학개 슥 스가랴 막 마가복음 눅 누가복음 행 사도행전 살전 데살로니가전서 딛 디도서 몬 빌레몬서 히 히브리서'.split(' ');
 let me = keep.get('me');               // { token, name, marks: [], wait: {} }
+/* 교역자와 선생님은 같은 화면에서 본인 말씀을 읽습니다. 다른 탭은 staff.html 에 있습니다 */
+let staff = keep.get('staff');
+const reading = /[?&](read|open=)/.test(location.search) || location.hash.length > 1;
+if (staff) me = own(staff);
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
@@ -11,7 +15,7 @@ const turn = () => free && tried || day;
 const resting = () => DAYS.some(x => x.key === turn() && x.text === '복습');
 const missed = on => { const i = DAYS.findIndex(x => x.key === turn()); return resting() ? DAYS.slice(0, i).filter(x => x.text !== '복습' && !on.has(x.key)) : []; };
 const canOpen = (x, on = marks()) => free || x.key === day || missed(on).includes(x);
-const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
+const marks = () => marksOf(me);
 const store = () => keep.set('me', me);
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
@@ -50,7 +54,7 @@ pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '�
   $('#room').parentNode.hidden = !has || !$('#room').children.length;
   $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
-  $('#items').textContent = `직분, 이름, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호${mine ? ', 성경읽기 기록' : ''}`;
+  $('#items').textContent = `직분, 이름, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 성경읽기 기록`;
 });
 $('#gate').onsubmit = async e => {
   e.preventDefault();
@@ -74,7 +78,7 @@ $('#gate').onsubmit = async e => {
     else {
       keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
       if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {}, key: r.key }; store(); open(); }
-      else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); open(); }
+      else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
@@ -82,8 +86,9 @@ $('#gate').onsubmit = async e => {
 
 /* 월별 화면 */
 function open() {
-  if (!me && keep.get('staff')) return location.replace('staff.html');
+  if (staff && !reading) return location.replace('staff.html');
   $('#gate').hidden = !!me;
+  $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff;
   $('#app').hidden = !me;
   if (me) { $('#me').textContent = me.name; draw(); }
   showDay();
@@ -197,15 +202,6 @@ function drawToday() {
 }
 /* 읽기 알림: 정한 시간에 휴대폰으로 알려 줍니다 */
 const clock = at => { const [h, m] = at.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; };
-async function bellOff() {
-  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-  if (sub) {
-    const r = await api({ do: 'bell', token: me.token, at: '', to: sub.endpoint });
-    if (r.error && r.error !== 'auth') throw new Error(r.error);
-    await sub.unsubscribe();
-  }
-  keep.set('bell', null);
-}
 $('#bell').onclick = () => {
   const box = el('dialog'), say = el('p', 'bad'), close = el('button', 'plain', '닫기'), old = keep.get('bell');
   close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
@@ -252,7 +248,7 @@ $('#bell').onclick = () => {
 let tab = 'read', listY = 0;
 async function showDay() {
   const x = me && DAYS.find(d => d.key === location.hash.slice(1).replace('-', '/') && d.text !== '복습');
-  if (x && !canOpen(x)) { history.replaceState(null, '', location.pathname); showDay(); return hail(0, CLOSED); }
+  if (x && !canOpen(x)) { history.replaceState(null, '', location.pathname + location.search); showDay(); return hail(0, CLOSED); }
   const was = !$('#day').hidden;
   if (x && !was) listY = scrollY;
   $('#day').hidden = !x;
@@ -418,7 +414,8 @@ async function sync() {
   try {
     const r = await api(any ? { do: 'save', token: me.token, set } : { do: 'load', token: me.token });
     if (me !== who) return;
-    if (r.error === 'auth') { me = null; store(); note(''); open(); say('다시 들어와 주세요.'); return; }
+    if (r.error === 'pending') return location.replace('staff.html');
+    if (r.error === 'auth') { me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
     me.marks = r.marks;
     const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
@@ -457,10 +454,9 @@ $('#leave').onclick = async () => {
   bye();
 };
 function bye() {
-  if (window.caches) caches.delete('mine');
-  if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+  forget();
   $('#cheer').hidden = true;
-  me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
+  me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); $('#out').close(); $('#name').value = ''; note(''); open();
   $('#pages').children[0].click();
 }
 $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {

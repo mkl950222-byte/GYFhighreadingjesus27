@@ -37,6 +37,30 @@ function pickClass(grade, room, on) {
   room.parentNode.hidden = true; room.value = '';
   return c => { setOne(grade, c[0]); show(c[0]); if (c[1]) setOne(room, c); };
 }
+/* 표시한 날: 저장된 것에 아직 보내지 못한 것을 더합니다 */
+const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
+/* 교역자와 선생님 본인의 읽기 기록. 서버에서 받은 것이 있으면 새로 고칩니다 */
+function own(staff, r) {
+  let m = keep.get('me');
+  if (!m || m.token !== staff.token) m = { token: staff.token, name: staff.who, marks: [], wait: {} };
+  m.name = staff.who;
+  if (r && r.mine) { m.marks = r.mine; m.key = r.key; }
+  keep.set('me', m);
+  return m;
+}
+function forget() {
+  if (window.caches) caches.delete('mine');
+  if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+}
+async function bellOff() {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    const r = await api({ do: 'bell', token: me.token, at: '', to: sub.endpoint });
+    if (r.error && r.error !== 'auth') throw new Error(r.error);
+    await sub.unsubscribe();
+  }
+  keep.set('bell', null);
+}
 async function api(body) {
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(body), credentials: 'omit' });
   if (!r.ok) throw new Error(r.status);

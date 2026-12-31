@@ -15,16 +15,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1734f364">
+<link rel="stylesheet" href="style.css?v=090a728c">
 </head>
 <body>
 <div id="app" class="wide" hidden>
   <header>
     <div class="bar"><h1 id="me"></h1><button type="button" id="leave">나가기</button></div>
-    <nav class="tabs" id="views"><button type="button" data-v="read" aria-pressed="true">읽기 기록</button><button type="button" data-v="join" aria-pressed="false">가입 현황</button><button type="button" data-v="prefs" aria-pressed="false">설정</button><button type="button" class="install" data-once>홈 화면에 추가</button></nav>
+    <nav class="tabs" id="views"><button type="button" id="toRead">성경 읽기</button><button type="button" data-v="read" aria-pressed="true">읽기 기록</button><button type="button" data-v="join" aria-pressed="false">가입 현황</button><button type="button" data-v="prefs" aria-pressed="false">설정</button><button type="button" class="install" data-once>홈 화면에 추가</button></nav>
     <nav class="months" id="months" aria-label="월"></nav>
   </header>
   <main class="wide">
+    <div class="who" id="who" role="group" aria-label="누구의 기록"><button type="button" data-w="me" id="mineName">선생님</button><button type="button" data-w="kids">학생</button></div>
     <div class="sum"><b id="month"></b><span id="people"></span></div>
     <div id="waiting"></div>
     <section class="top" id="top" hidden></section>
@@ -45,9 +46,9 @@
   <button type="button" class="plain" id="close">닫기</button>
 </dialog>
 
-<script src="config.js?v=1734f364"></script>
-<script src="days.js?v=1734f364"></script>
-<script src="plan.js?v=1734f364"></script>
-<script src="staff.js?v=1734f364"></script>
+<script src="config.js?v=090a728c"></script>
+<script src="days.js?v=090a728c"></script>
+<script src="plan.js?v=090a728c"></script>
+<script src="staff.js?v=090a728c"></script>
 </body>
 </html>

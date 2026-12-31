@@ -1,4 +1,4 @@
-let me = keep.get('staff'), people = null, team = [], view = 'read', chief = false, month = FIRST_MONTH, picked = null;
+let me = keep.get('staff'), people = null, team = [], view = { '#join': 'join', '#prefs': 'prefs' }[location.hash] || 'read', whose = 'kids', shut = false, chief = false, month = FIRST_MONTH, picked = null;
 
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
@@ -9,7 +9,19 @@ function open() {
   $('#app').hidden = !me;
   if (me) $('#me').textContent = me.who; else location.replace('./');
 }
-function leave() { me = null; people = null; keep.set('seen', null); keep.set('staff', null); open(); }
+function leave() { me = null; people = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
+$('#toRead').onclick = () => shut ? note('교역자가 확인하면 읽을 수 있습니다.') : location.href = './?read';
+/* 성경 읽기에서 표시하고 바로 넘어온 것을 마저 저장합니다 */
+async function flush() {
+  const m = own(me), set = { ...m.wait };
+  if (!Object.keys(set).length) return;
+  const r = await api({ do: 'save', token: me.token, set });
+  if (r.error || !me) return;
+  const now = own(me);
+  now.marks = r.marks;
+  for (const k in set) if (now.wait[k] === set[k]) delete now.wait[k];
+  keep.set('me', now);
+}
 
 /* 지난번에 본 기록을 먼저 보여 주고, 새 기록은 뒤에서 받아 바꿉니다. 나가면 이 기기에서 지웁니다 */
 let data = null, seq = 0;
@@ -36,16 +48,17 @@ async function load() {
   const who = me, mine = ++seq;
   if (!people) { draw(); $('#box').replaceChildren(el('p', 'empty', '기록을 불러오고 있습니다.')); }
   try {
-    const r = await api({ do: 'all', token: me.token });
+    await flush();
+    const r = await api({ do: 'all', token: who.token });
     if (me !== who || mine !== seq) return;
     if (r.error === 'auth') return leave();
     if (r.error === 'pending') {
-      people = null; keep.set('seen', null); draw(); note('');
+      shut = true; people = null; keep.set('seen', null); draw(); note('');
       return $('#box').replaceChildren(el('p', 'empty', '교역자가 확인하면 기록이 보입니다.'));
     }
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
-    keep.set('seen', r); note('');
+    shut = false; keep.set('seen', r); note(''); own(me, r);
     if (JSON.stringify(r) !== JSON.stringify(data)) put(r);   // 달라진 것이 있을 때만 다시 그립니다
   } catch { if (me === who) { note('기록을 불러오지 못했습니다. 누르면 다시 불러옵니다.'); } }
 }
@@ -75,7 +88,7 @@ function best(top) {
 }
 
 /* 읽기 기록과 가입 현황 */
-for (const b of document.querySelectorAll('#views [data-v]')) b.onclick = () => { view = b.dataset.v; draw(); scrollTo(0, 0); };
+for (const b of document.querySelectorAll('#views [data-v]')) b.onclick = () => { view = b.dataset.v; history.replaceState(null, '', view === 'read' ? location.pathname : '#' + view); draw(); scrollTo(0, 0); };
 function joined() {
   const out = [], line = (name, state, act) => {
     const row = el('li'), b = el(act ? 'button' : 'span', 'who', name);
@@ -94,11 +107,30 @@ function joined() {
   $('#box').replaceChildren(box);
 }
 
+/* 본인 기록: 본인에게만 보입니다 */
+for (const b of $('#who').children) b.onclick = () => { whose = b.dataset.w; draw(); };
+function mine(list) {
+  const on = marksOf(own(me)), box = el('div', 'own');
+  $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
+  $('#people').textContent = `전체 ${on.size} / ${DAYS.length}일`;
+  box.append(el('p', '', '다른 교역자와 선생님에게는 보이지 않는 개인 기록입니다.'));
+  let w = -1, grid;
+  for (const x of list) {
+    if (x.w !== w) { w = x.w; grid = el('div', 'six'); box.append(el('h2', '', x.week), grid); }
+    const did = on.has(x.key), cell = el('div', [did ? 'did' : '', x.key === TODAY ? 'now' : ''].join(' ').trim());
+    cell.setAttribute('role', 'img'); cell.setAttribute('aria-label', `${x.key} ${x.text} ${did ? '읽음' : '읽지 않음'}`);
+    cell.append(el('small', '', x.wd), el('b', '', String(x.d)));
+    grid.append(cell);
+  }
+  $('#box').replaceChildren(box);
+}
+
 function draw() {
   for (const b of document.querySelectorAll('#views [data-v]')) b.setAttribute('aria-pressed', b.dataset.v === view);
   $('#app').classList.toggle('setting', view === 'prefs');
   if (view === 'prefs') return;
   $('#months').hidden = view === 'join';
+  $('#who').hidden = view === 'join' || !people;
   if (view === 'join') {
     $('#month').textContent = '학생 가입';
     $('#people').textContent = people ? `${people.filter(p => p.at).length} / ${people.length}명` : '';
@@ -106,7 +138,12 @@ function draw() {
     return;
   }
   monthTabs($('#months'), month, m => { month = m; draw(); });
-  const list = DAYS.filter(x => x.m === month);
+  const list = DAYS.filter(x => x.m === month), self = whose === 'me' && !!people;
+  $('#mineName').textContent = chief ? '교역자' : '선생님';
+  for (const b of $('#who').children) b.setAttribute('aria-pressed', b.dataset.w === whose);
+  $('#waiting').hidden = self;
+  $('#top').hidden = self || !$('#top').children.length;
+  if (self) return mine(list);
   $('#month').textContent = `${month}월`;
   $('#people').textContent = people ? `${people.length}명` : '';
   if (!people) return;
@@ -165,8 +202,20 @@ $('#drop').onclick = () => {
   $('#drop').dataset.sure = '1'; $('#drop').textContent = '기록까지 지워집니다. 한 번 더 누르면 삭제';
 };
 $('#close').onclick = () => $('#card').close();
-$('#leave').onclick = () => leave();
-$('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 가입한 기록이 모두 지워집니다.', leave);
+$('#leave').onclick = async () => {
+  const m = own(me);
+  if (Object.keys(m.wait).length) {
+    try { await flush(); } catch {}
+    if (Object.keys(own(me).wait).length) return note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.');
+  }
+  if (keep.get('bell')) try { await bellOff(); } catch { return note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
+  leave();
+};
+$('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
+  const bell = keep.get('bell');
+  if (bell) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
+  leave();
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open) load(); });
 
 open();
