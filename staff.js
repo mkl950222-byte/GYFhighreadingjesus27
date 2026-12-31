@@ -2,7 +2,7 @@ let me = keep.get('staff'), people = null, month = FIRST_MONTH, picked = null;
 
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
-  gone: '이미 명단에서 빠졌거나 다른 반으로 옮긴 학생입니다.'
+  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 명단에서 빠졌거나 다른 반으로 옮긴 학생입니다.'
 };
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function open() {

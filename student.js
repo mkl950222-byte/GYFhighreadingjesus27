@@ -8,11 +8,13 @@ const store = () => keep.set('me', me);
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
-  birth: '생년월일을 숫자 8자리로 적어 주세요. 예: 20100315', cls: '학년과 반을 골라 주세요.'
+  cls: '학년과 반을 골라 주세요.'
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
 function askAgain() { fresh = ''; $('#go').textContent = '들어가기'; say(''); }
-$('#name').oninput = $('#pw').oninput = $('#birth').oninput = askAgain;
+$('#name').oninput = $('#pw').oninput = askAgain;
+function see(on) { $('#pw').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }
+$('#see').onclick = () => see($('#pw').type === 'password');
 $('#agree').checked = !!keep.get('agree');
 pickClass($('#grade'), $('#room'), askAgain);
 pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사']], role => {
@@ -22,25 +24,25 @@ pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '�
   $('#room').parentNode.hidden = !has || !$('#room').children.length;
   $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
-  $('#items').textContent = `이름, 직분, 생년월일, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호${mine ? ', 성경읽기 기록' : ''}`;
+  $('#items').textContent = `직분, 이름, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호${mine ? ', 성경읽기 기록' : ''}`;
 });
 $('#gate').onsubmit = async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), role = $('#role').value, cls = role === 'clergy' ? '' : $('#room').value;
-  const birth = $('#birth').value.replace(/\D/g, ''), pw = $('#pw').value, same = JSON.stringify([name, role, birth, cls]);
-  const lack = !role ? 'role' : birth.length !== 8 ? 'birth' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !$('#agree').checked ? 'agree' : '';
+  const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
+  const lack = !role ? 'role' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
-    const r = await api({ do: role === 'student' ? 'join' : 'staff', role, name, birth, cls, pw, agree: true, create: fresh === same });
+    const r = await api({ do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same });
     if (r.fresh) {
       fresh = same;
       $('#go').textContent = '새로 시작하기';
       say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
-      keep.set('agree', 1); askAgain(); $('#pw').value = '';
+      keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
       if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {} }; store(); open(); }
       else { keep.set('staff', { token: r.token, who: r.who }); open(); }
     }
@@ -120,6 +122,15 @@ async function showDay() {
     if (location.hash.slice(1) === x.key.replace('/', '-')) fill(x, data);
   } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
 }
+/* 개역개정과 ESV는 저작권이 있어 본문을 싣지 않고, 그 장이 펼쳐진 공식 사이트로 보냅니다 */
+const BOOKS = '창세기 gen Genesis,출애굽기 exo Exodus,레위기 lev Leviticus,민수기 num Numbers,신명기 deu Deuteronomy,여호수아 jos Joshua,사사기 jdg Judges,룻기 rut Ruth,사무엘상 1sa 1+Samuel,사무엘하 2sa 2+Samuel,열왕기상 1ki 1+Kings,열왕기하 2ki 2+Kings,역대상 1ch 1+Chronicles,역대하 2ch 2+Chronicles,에스라 ezr Ezra,느헤미야 neh Nehemiah,에스더 est Esther,욥기 job Job,시편 psa Psalm,잠언 pro Proverbs,전도서 ecc Ecclesiastes,아가 sng Song+of+Solomon,이사야 isa Isaiah,예레미야 jer Jeremiah,예레미야애가 lam Lamentations,에스겔 ezk Ezekiel,다니엘 dan Daniel,호세아 hos Hosea,요엘 jol Joel,아모스 amo Amos,오바댜 oba Obadiah,요나 jnh Jonah,미가 mic Micah,나훔 nam Nahum,하박국 hab Habakkuk,스바냐 zep Zephaniah,학개 hag Haggai,스가랴 zec Zechariah,말라기 mal Malachi,마태복음 mat Matthew,마가복음 mrk Mark,누가복음 luk Luke,요한복음 jhn John,사도행전 act Acts,로마서 rom Romans,고린도전서 1co 1+Corinthians,고린도후서 2co 2+Corinthians,갈라디아서 gal Galatians,에베소서 eph Ephesians,빌립보서 php Philippians,골로새서 col Colossians,데살로니가전서 1th 1+Thessalonians,데살로니가후서 2th 2+Thessalonians,디모데전서 1ti 1+Timothy,디모데후서 2ti 2+Timothy,디도서 tit Titus,빌레몬서 phm Philemon,히브리서 heb Hebrews,야고보서 jas James,베드로전서 1pe 1+Peter,베드로후서 2pe 2+Peter,요한일서 1jn 1+John,요한이서 2jn 2+John,요한삼서 3jn 3+John,유다서 jud Jude,요한계시록 rev Revelation'
+  .split(',').reduce((o, s) => { const [k, ko, en] = s.split(' '); o[k] = [ko, en]; return o; }, {});
+const VER = {
+  krv: ['개역한글'],
+  gae: ['개역개정', '누르면 대한성서공회 성경읽기에서 열립니다.', (b, c) => `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${BOOKS[b][0]}&chap=${c}&sec=1`],
+  esv: ['ESV', '누르면 ESV 공식 사이트(esv.org)에서 열립니다.', (b, c) => `https://www.esv.org/${BOOKS[b][1]}+${c}/`]
+};
+const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
   for (const b of $('#tabs').children) {
@@ -128,11 +139,28 @@ function fill(x, data) {
   }
   box.replaceChildren();
   if (tab === 'read') {
+    const ver = VER[keep.get('ver')] ? keep.get('ver') : 'krv', pick = el('div', 'ver');
+    for (const v in VER) {
+      const b = el('button', '', VER[v][0]);
+      b.type = 'button'; b.setAttribute('aria-pressed', v === ver);
+      b.onclick = () => { keep.set('ver', v); fill(x, data); scrollTo(0, 0); };
+      pick.append(b);
+    }
+    box.append(pick);
+    if (ver !== 'krv') {
+      for (const [book, ch] of data.r) {
+        const a = el('a', 'go', chapter(book, ch));
+        a.href = VER[ver][2](book, ch); a.target = '_blank'; a.rel = 'noopener noreferrer';
+        box.append(a);
+      }
+      box.append(el('p', 'src', VER[ver][1]));
+    } else {
     for (const [book, ch, verses] of data.r) {
-      box.append(el('h2', '', `${book} ${ch}${book === '시편' ? '편' : '장'}`));
+      box.append(el('h2', '', chapter(book, ch)));
       verses.forEach((t, i) => { const p = el('p', 'v'); p.append(el('b', '', i + 1), t); box.append(p); });
     }
     box.append(el('p', 'src', '성경전서 개역한글판, 대한성서공회'));
+    }
   } else box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a));
   const paint = () => { const on = marks().has(x.key); done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '읽었습니다'; };
   done.type = 'button';
@@ -188,7 +216,7 @@ $('#leave').onclick = async () => {
     await sync();
     if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
-  me = null; store(); $('#out').close(); $('#name').value = $('#birth').value = ''; note(''); open();
+  me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
 };
 
 open();
