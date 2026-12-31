@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=27dc0d79">
+<link rel="stylesheet" href="style.css?v=b1ac7178">
 </head>
 <body>
 <form class="gate" id="gate" hidden>
@@ -45,7 +45,7 @@
 <div id="app" hidden>
   <header>
     <div class="bar"><h1>리딩지저스</h1><button type="button" id="me"></button></div>
-    <nav class="tabs" id="pages"><button type="button" aria-pressed="true">성경 읽기</button><button type="button" aria-pressed="false">설정</button></nav>
+    <nav class="tabs" id="pages"><button type="button" aria-pressed="true">성경 읽기</button><button type="button" aria-pressed="false">건의사항</button></nav>
     <nav class="months" id="months" aria-label="월"></nav>
   </header>
   <main>
@@ -58,13 +58,13 @@
     <div class="sum"><b id="month"></b><span id="year"></span></div>
     <div id="weeks"></div>
     <p class="key" id="key"></p>
-    <section class="set" aria-label="설정"><button type="button" class="guide">이용 방법</button><button type="button" class="report">건의사항</button><button type="button" class="install">홈 화면에 추가</button></section>
+    <section class="set" id="ask" aria-label="건의사항"></section>
   </main>
 </div>
 <div id="day" hidden>
   <header>
     <div class="bar"><button type="button" id="back">목록</button><h1 id="dayTitle"></h1></div>
-    <nav class="tabs" id="tabs"><button type="button" data-v="read">본문</button><button type="button" data-v="note">해설과 적용</button></nav>
+    <nav class="tabs" id="tabs"><button type="button" data-v="read">성경</button><button type="button" data-v="note">해설과 적용</button></nav>
   </header>
   <main id="dayBody"></main>
 </div>
@@ -78,9 +78,9 @@
   <button type="button" class="plain" id="stay">닫기</button>
 </dialog>
 
-<script src="config.js?v=27dc0d79"></script>
-<script src="days.js?v=27dc0d79"></script>
-<script src="plan.js?v=27dc0d79"></script>
-<script src="student.js?v=27dc0d79"></script>
+<script src="config.js?v=b1ac7178"></script>
+<script src="days.js?v=b1ac7178"></script>
+<script src="plan.js?v=b1ac7178"></script>
+<script src="student.js?v=b1ac7178"></script>
 </body>
 </html>

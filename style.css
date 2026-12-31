@@ -218,7 +218,14 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 .missed .day { grid-template-columns: 1fr; }
 #app:not(.setting) .set, .setting main > :not(.set), .setting .months { display: none !important; }
 .setting main { display: block !important; }
-.set { padding: 14px 0 40px; }
-.set button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; font-size: 17px; font-weight: 700; text-align: left; border-bottom: 1px solid var(--line); }
-.set button[hidden] { display: none; }
-.set button::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid var(--navy); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+.set { padding: 24px 0 40px; max-width: 560px; }
+.wide .set { margin: 0 auto; }
+.set h2 { font-size: 19px; }
+.set p { font-size: 15px; color: var(--sub); margin: 8px 0 18px; line-height: 1.6; }
+.set .bad { min-height: 24px; margin: 8px 0; color: var(--navy); }
+.bibles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 18px 0 4px; }
+.bibles button { height: 44px; border: 1px solid #aeb7c2; border-radius: 4px; font-size: 15px; }
+.bibles button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
+#dayBody .pair { margin-bottom: 18px; line-height: 1.75; }
+#dayBody .pair p { margin: 0 0 6px; }
+#dayBody .pair small { display: block; font-size: 12px; line-height: 1.6; color: var(--navy); font-weight: 700; }

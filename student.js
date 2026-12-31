@@ -242,28 +242,62 @@ async function showDay() {
     if (location.hash.slice(1) === x.key.replace('/', '-')) fill(x, data);
   } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
 }
-/* 개역개정: 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
-async function nkr(day) {
-  const file = await fetch(`nkr/${day}.bin`);
+/* 네 가지 성경. 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
+const BIBLES = {
+  nkr: ['개역개정', NKR],
+  sae: ['새번역', '본 사이트에 사용한 『성경전서 새번역』의 저작권은 재단법인 대한성서공회의 소유이며 재단법인 대한성서공회의 허락을 받고 사용하였음.'],
+  esv: ['ESV', 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.'],
+  niv: ['NIV', 'THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.']
+};
+let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
+if (!picks.length) picks = ['nkr'];
+async function nkr(day, v = 'nkr') {
+  const file = await fetch(`${v}/${day}.bin`);
   if (!file.ok) throw new Error(file.status);
   if (!me.key) { const r = await api({ do: 'text', token: me.token }); if (!r.key) throw new Error(r.error); me.key = r.key; store(); }
   const raw = new Uint8Array(await file.arrayBuffer()), key = await crypto.subtle.importKey('raw', Uint8Array.from(me.key.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
-  const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(day) }, key, raw.slice(12));
+  const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(v === 'nkr' ? day : `${v}:${day}`) }, key, raw.slice(12));
   return JSON.parse(new TextDecoder().decode(text));
 }
+const GAP = '이 절은 아직 실리지 않았습니다.';
 function verses(list) {
   const out = [];
   for (const [b, c, rows] of list) {
     out.push(el('h2', '', chapter(b, c)));
+    if (rows.every(r => !r[1])) { out.push(el('p', 'p', '이 장은 아직 실리지 않았습니다.')); continue; }
     for (const [n, t, heads] of rows) {
       for (const h of heads) out.push(el('h3', '', h));
-      if (t) { const p = el('p', n && !/-/.test(n) ? 'v' : 'v wide-no'); p.append(el('b', '', n), t); out.push(p); }
+      const p = el('p', n && !/-/.test(n) ? 'v' : 'v wide-no'); p.append(el('b', '', n), t || GAP); out.push(p);
     }
   }
-  out.push(el('p', 'src', NKR));
   return out;
 }
-const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
+/* 둘 이상 고르면 절마다 나란히 놓습니다 */
+function beside(lists, names) {
+  const out = [];
+  lists[0].forEach(([b, c, first], i) => {
+    out.push(el('h2', '', chapter(b, c)));
+    const all = new Map(), heads = new Map(first.filter(r => r[0]).map(r => [parseInt(r[0]), r[2]]));
+    lists.forEach((list, k) => {
+      let last = 1;
+      for (const [n, t] of list[i][2]) {
+        if (n) last = parseInt(n);
+        if (!all.has(last)) all.set(last, []);
+        const line = all.get(last), text = (/-/.test(n) ? `(${n}절) ` : '') + (t || GAP);
+        line[k] = line[k] ? `${line[k]} ${text}` : text;
+      }
+    });
+    for (const n of [...all.keys()].sort((p, q) => p - q)) {
+      for (const h of heads.get(n) || []) out.push(el('h3', '', h));
+      const box = el('div', 'v pair');
+      box.append(el('b', '', n));
+      all.get(n).forEach((t, k) => { const p = el('p'); p.append(el('small', '', names[k]), t); box.append(p); });
+      out.push(box);
+    }
+  });
+  return out;
+}
+const chapter = (b, c) => /^[\dA-Z]/.test(b) ? `${b} ${c}` : `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
   for (const b of $('#tabs').children) {
@@ -272,23 +306,45 @@ function fill(x, data) {
   }
   box.replaceChildren();
   if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); return; }
-  const text = el('div'), draw = () => {
+  const text = el('div', 'text'), bar = el('div', 'bibles'), day = x.key.replace('/', '-');
+  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '성경 고르기');
+  let turn = 0;
+  const draw = async () => {
+    const now = ++turn, on = picks.slice();
+    for (const b of bar.children) b.setAttribute('aria-pressed', on.includes(b.dataset.v));
     text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.')); done.hidden = true;
-    nkr(x.key.replace('/', '-')).then(r => { text.replaceChildren(...verses(r)); done.hidden = false; done.onclick = () => typing(x.key, r, paint); }, () => {
+    try {
+      const lists = [];
+      for (const [i, job] of on.map(v => nkr(day, v)).map(j => j.then(r => [r], e => [null, e])).entries()) { const [r, e] = await job; if (e) throw e; lists[i] = r; }
+      if (now !== turn) return;
+      text.replaceChildren(...(on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0])), ...on.map(v => el('p', 'src', BIBLES[v][1])));
+      done.hidden = false; done.onclick = () => typing(x.key, lists[0], paint);
+    } catch {
+      if (now !== turn) return;
       const again = el('button', 'plain', '다시 불러오기');
       again.type = 'button'; again.onclick = draw;
       text.replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'), again);
-    });
+    }
   };
+  for (const v in BIBLES) {
+    const b = el('button', '', BIBLES[v][0]);
+    b.type = 'button'; b.dataset.v = v;
+    b.onclick = () => {
+      const next = Object.keys(BIBLES).filter(k => k === v ? !picks.includes(k) : picks.includes(k));
+      if (!next.length) return;
+      picks = next; keep.set('bibles', picks); draw();
+    };
+    bar.append(b);
+  }
   const paint = () => { const on = marks().has(x.key); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
   done.type = 'button';
-  paint(); box.append(text, done); draw();
+  paint(); box.append(bar, text, done); draw();
 }
 /* 끝까지 읽은 뒤 그날 본문에서 고른 한 구절을 직접 써야 읽은 날로 인정합니다. 띄어쓰기와 문장 부호는 보지 않습니다 */
-const bare = t => t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '');
+const bare = t => t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '').toLowerCase();
 function pickVerse(list) {
-  const all = list.flatMap(([b, c, rows]) => rows.filter(r => /^\d+$/.test(r[0]) && !/[()[\]]/.test(r[1])).map(r => ({ at: `${chapter(b, c)} ${r[0]}절`, t: r[1] })));
-  const fit = all.filter(v => { const n = bare(v.t).length; return n >= 15 && n <= 45; }), from = fit.length ? fit : all;
+  const all = list.flatMap(([b, c, rows]) => rows.filter(r => /^\d+$/.test(r[0]) && r[1] && !/[()[\]]/.test(r[1])).map(r => ({ at: `${chapter(b, c)}${/^[\dA-Z]/.test(b) ? `:${r[0]}` : ` ${r[0]}절`}`, t: r[1] })));
+  const fit = all.filter(v => { const n = bare(v.t).length, en = /[a-z]/.test(v.t) ? 2 : 1; return n >= 15 * en && n <= 45 * en; }), from = fit.length ? fit : all;
   return from[Math.floor(Math.random() * from.length)];
 }
 function typing(key, list, then) {
@@ -357,7 +413,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
 });
 
-/* 성경 읽기와 설정 */
+/* 성경 읽기와 건의사항 */
 [...$('#pages').children].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
