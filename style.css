@@ -162,7 +162,7 @@ dialog input:focus-visible { outline: 0; }
 .cheer { position: fixed; z-index: 9; left: 18px; right: 18px; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; padding: 14px 18px 16px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 16px; line-height: 1.55; pointer-events: none; box-shadow: 0 6px 24px rgb(20 28 38 / .22); }
 .cheer b { display: block; font-size: 19px; }
 dialog p.small { font-size: 14px; color: var(--sub); }
-.page { width: 100%; max-width: 760px; height: 100%; max-height: none; padding: env(safe-area-inset-top) 0 0; border-radius: 0; margin: 0 auto; }
+.page, dialog.page { width: 100%; max-width: 760px; height: 100%; max-height: none; padding: env(safe-area-inset-top) 0 0; border-radius: 0; margin: 0 auto; }
 .page[open] { display: flex; flex-direction: column; }
 .page .bar { width: 100%; flex: none; border-bottom: 1px solid var(--line); }
 .hold { flex: 1; position: relative; min-height: 0; }
@@ -171,3 +171,49 @@ dialog p.small { font-size: 14px; color: var(--sub); }
 .turn button { flex: 1; height: 48px; border-radius: 4px; border: 1.5px solid var(--navy); color: var(--navy); font-weight: 700; }
 .turn button + button { background: var(--navy); color: #fff; }
 .turn button:disabled { opacity: .35; }
+
+/* 기기별 화면 */
+html { overscroll-behavior-y: none; }
+.day small { white-space: nowrap; }
+main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+.months { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+@media (max-width: 345px) { .day.today small::after { content: ''; } .day.today small { text-decoration: underline; text-underline-offset: 3px; } }
+/* 마우스를 쓰는 컴퓨터 */
+@media (hover: hover) and (pointer: fine) {
+  .day .t:not(:disabled):hover strong, #word:not(:disabled):hover, .go:hover { color: var(--navy); text-decoration-color: var(--navy); }
+  .c:hover .o { box-shadow: 0 0 0 4px var(--tint); }
+  .solid:hover, #did:not([aria-pressed=true]):hover, .turn button + button:hover { background: #1b3048; }
+  .pick button:not([aria-pressed=true]):hover, .ver button:not([aria-pressed=true]):hover { border-color: var(--navy); background: var(--tint); }
+  .plain:hover, .months button:hover, .tabs button:hover { color: var(--ink); }
+  tbody tr:not(.room):hover td, tbody tr:not(.room):hover th { background: #f6f9fc; }
+}
+/* 태블릿: 한 주를 한 줄에 */
+@media (min-width: 700px) {
+  main, .bar, .tabs, .months { max-width: 720px; }
+  .grid { grid-template-columns: repeat(6, 1fr); }
+  .day strong { font-size: 14px; }
+  main .foot button { flex: 0 0 auto; }
+  .gate { max-width: 440px; }
+  #dayBody .p { font-size: 18.5px; }
+}
+/* 컴퓨터: 오늘 칸은 왼쪽에 붙어 있고 읽기표는 오른쪽에 */
+@media (min-width: 1000px) {
+  #app:not(.wide) main { max-width: 1120px; display: grid; grid-template-columns: 320px 1fr; column-gap: 56px; align-items: start; }
+  #app:not(.wide) .bar, #app:not(.wide) .months { max-width: 1120px; }
+  #app:not(.wide) .now-box { grid-row: 1 / span 9; position: sticky; top: 120px; margin-top: 26px; }
+  #app:not(.wide) main > :not(.now-box) { grid-column: 2; }
+  #app:not(.wide) .word { flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 0; }
+  #app:not(.wide) #word { font-size: 19px; }
+  .now-box { padding: 20px 24px 22px; }
+  .week.rest { margin: 0; padding-left: 14px; padding-right: 14px; }
+  .day strong { font-size: 15px; }
+  .cheer { left: auto; right: 32px; bottom: 32px; width: 380px; }
+  .scroll { margin: 0; }
+  .wide table { width: 100%; }
+  dialog:not(.page) { width: 400px; padding: 30px; }
+  dialog.how { width: 520px; }
+}
+@media (min-width: 700px) { .page { height: calc(100% - 48px); margin: auto; border-radius: 8px; } }
+@media (min-width: 1000px) and (max-height: 860px) { .gate { padding-top: 20px; padding-bottom: 20px; } .gate .head { margin-bottom: 18px; } .gate .say { min-height: 28px; } .gate label, .gate .pick { margin-bottom: 12px; } .gate .secret button { bottom: 12px; } }
+#app.wide { max-width: none; }
+@media (min-width: 700px) { .wide .tabs { max-width: 1080px; } }

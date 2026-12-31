@@ -62,7 +62,7 @@ const GUIDE = [
   ['연속 읽기와 응원', ['화면 위쪽에 며칠을 이어서 읽었는지 연속 1일, 2일로 나옵니다. 주일은 읽는 날이 아니어서 세지 않습니다.', '하루를 놓쳤다면 그날 말씀을 읽고 표시하세요. 다시 이어집니다.', '격려 메시지는 날마다 바뀌고, 읽었다고 표시할 때마다 응원 메시지가 나옵니다.']],
   ['알림 받기 (학생)', ['아이폰은 홈 화면에 추가한 뒤 그 아이콘으로 열어야 알림을 받을 수 있습니다.', '오늘 말씀 칸의 알림을 누르고 받을 시간을 고릅니다.', '알림 켜기를 누르고 휴대폰이 물으면 허용합니다.', '시간을 바꾸거나 끄고 싶으면 같은 곳을 다시 누릅니다.'], '알림은 정한 시간보다 몇 분 늦을 수 있습니다.'],
   ['기록 보기 (교역자, 선생님)', ['처음 가입하면 교역자가 허용한 뒤에 기록이 보입니다.', '월을 고르면 학생마다 읽은 날이 표로 나옵니다. 교역자는 모든 반을, 선생님은 담당하는 반을 봅니다.', '가입 현황을 누르면 누가 가입했는지 보입니다.', '학생 이름을 누르면 이름과 반을 고치거나 새 비밀번호를 정해 줄 수 있습니다. 학생 삭제는 교역자만 합니다.', '새로 가입한 선생님은 교역자 화면 위쪽에 나옵니다. 허용이나 거절을 누릅니다.']],
-  ['휴대폰 홈 화면에 두기', ['아이폰은 Safari로 열어 공유 버튼을 누르고 홈 화면에 추가를 고릅니다.', '안드로이드는 Chrome으로 열어 오른쪽 위 점 세 개를 누르고 홈 화면에 추가를 고릅니다.', '홈 화면의 아이콘을 누르면 연속 일수와 오늘 말씀이 맨 위에 바로 나옵니다.']]
+  ['홈 화면에 두기', ['아이폰은 Safari로 열어 공유 버튼을 누르고 홈 화면에 추가를 고릅니다.', '안드로이드는 Chrome으로 열어 오른쪽 위 점 세 개를 누르고 홈 화면에 추가를 고릅니다.', '컴퓨터는 화면 아래 컴퓨터에 설치를 누르면 앱처럼 따로 열립니다.', '홈 화면의 아이콘을 누르면 연속 일수와 오늘 말씀이 맨 위에 바로 나옵니다.']]
 ];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
   const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', '이용 방법');
@@ -81,19 +81,21 @@ for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
 };
 /* 홈 화면에 추가: 안드로이드는 바로 설치 창을, 그 밖에는 방법을 보여 줍니다 */
 let install = null;
+const desk = matchMedia('(hover: hover) and (pointer: fine)').matches && !/Android|iPhone|iPad/.test(navigator.userAgent);
 const added = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 for (const b of document.querySelectorAll('.install')) {
   b.hidden = !!added;
+  if (desk) b.textContent = '컴퓨터에 설치';
   b.onclick = async () => {
     if (install) { const ask = install; install = null; ask.prompt(); return; }
     const box = el('dialog'), close = el('button', 'solid', '닫기'), list = el('ol');
     const kakao = /KAKAOTALK/i.test(navigator.userAgent), apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    const steps = apple ? ['아래 공유 버튼을 누릅니다.', '홈 화면에 추가를 고릅니다.', '오른쪽 위 추가를 누릅니다.'] : ['오른쪽 위 점 세 개를 누릅니다.', '홈 화면에 추가를 고릅니다.', '추가를 누릅니다.'];
+    const steps = desk ? ['Chrome이나 Edge로 엽니다.', '주소창 오른쪽 끝의 설치 그림을 누릅니다. Safari는 파일 메뉴에서 Dock에 추가를 고릅니다.', '설치를 누르면 앱처럼 따로 열립니다.'] : apple ? ['아래 공유 버튼을 누릅니다.', '홈 화면에 추가를 고릅니다.', '오른쪽 위 추가를 누릅니다.'] : ['오른쪽 위 점 세 개를 누릅니다.', '홈 화면에 추가를 고릅니다.', '추가를 누릅니다.'];
     if (kakao) steps.unshift(`카카오톡 화면의 메뉴에서 다른 브라우저로 열기를 눌러 ${apple ? 'Safari' : 'Chrome'}로 엽니다.`);
     list.append(...steps.map(s => el('li', '', s)));
     box.className = 'how'; close.type = 'button';
     close.onclick = () => box.close(); box.onclose = () => box.remove();
-    box.append(el('h2', '', '홈 화면에 추가'), list, close);
+    box.append(el('h2', '', b.textContent), list, close);
     document.body.append(box); box.showModal();
   };
 }
