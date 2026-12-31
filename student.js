@@ -198,6 +198,8 @@ function lecture(week) {
     if (!v || !me) return;
     let info; try { info = JSON.parse(e.data).info; } catch { return; }
     v.on = true;
+    if (info && typeof info.playerState === 'number') { if (info.playerState !== v.state) v.last = null; v.state = info.playerState; }
+    if (v.state !== 1) return;   // 광고가 나오는 동안은 1(재생)이 아닙니다. 광고 시간은 세지 않습니다
     const t = info && info.currentTime, at = performance.now(), was = v.last;
     if (typeof t !== 'number') return;
     v.last = { t, at };
@@ -215,7 +217,7 @@ function lecture(week) {
   box.append(el('h2', '', `${week} 강의`));
   for (const film of films) {
     const [id, name, long] = film, frame = el('iframe'), p = el('p', '', `리딩지저스 ${name} · ${long}`), how = el('b'), first = parts(id)[0];
-    const from = !watched(film) && first && first[0] < 3 && first[1] > 15 ? Math.floor(first[1]) - 3 : 0, v = { film, frame, how };
+    const from = !watched(film) && first && first[0] < 5 && first[1] > 15 ? Math.floor(first[1]) - 3 : 0, v = { film, frame, how };
     frame.src = `${YT}/embed/${id}?rel=0&playsinline=1&hl=ko&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${from ? `&start=${from}` : ''}`; frame.title = `${name} 강의 영상`;
     frame.allow = 'fullscreen; encrypted-media; picture-in-picture'; frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.onload = () => { v.ready = true; };
