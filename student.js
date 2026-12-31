@@ -3,8 +3,12 @@ let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY;
+let day = TODAY, free = false;   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
+/* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
+const resting = () => DAYS.some(x => x.key === day && x.text === '복습');
+const missed = on => { const i = DAYS.findIndex(x => x.key === day); return resting() ? DAYS.slice(0, i).filter(x => x.text !== '복습' && !on.has(x.key)) : []; };
+const canOpen = (x, on = marks()) => free || x.key === day || missed(on).includes(x);
 const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
 const store = () => keep.set('me', me);
 
@@ -81,7 +85,7 @@ function open() {
 }
 function draw() {
   monthTabs($('#months'), month, m => { month = m; draw(); scrollTo(0, 0); });
-  const on = marks(), list = DAYS.filter(x => x.m === month), box = $('#weeks');
+  const on = marks(), list = DAYS.filter(x => x.m === month), box = $('#weeks'), late = new Set(missed(on));
   box.replaceChildren();
   let part = '', w = -1, grid;
   for (const x of list) {
@@ -98,7 +102,7 @@ function draw() {
       s.append(el('h2', '', x.week), grid);
       box.append(s);
     }
-    const now = x.key === day, cell = el('div', now ? 'day today' : 'day shut'), b = el('button', 'c'), t = el('button', 't');
+    const today = x.key === day, now = free || today || late.has(x), cell = el('div', today ? 'day today' : now ? 'day' : 'day shut'), b = el('button', 'c'), t = el('button', 't');
     b.type = t.type = 'button';
     b.setAttribute('aria-label', `${x.key} ${x.text} 읽음`);
     b.setAttribute('aria-pressed', on.has(x.key));
@@ -124,7 +128,7 @@ function draw() {
   count();
 }
 function mark(key, v) {
-  if (key !== day) return hail(0, CLOSED);
+  if (!canOpen(DAYS.find(x => x.key === key))) return hail(0, CLOSED);
   me.wait[key] = v ? 1 : 0; store(); count(); later(700);
   const on = marks(), n = streak(on, new Date());
   if (v) hail(n, cheer(n, on.size)); else $('#cheer').hidden = true;
@@ -139,7 +143,7 @@ function hail(n, t) {
 }
 /* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
 function drawToday() {
-  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key), open = !!x && x.key === day;
+  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key), open = !!x && (free || x.key === day);
   $('#run').textContent = n || !x ? `연속 ${n}일` : '오늘부터 1일';
   $('#word').textContent = title;
   $('#word').disabled = !open || x.text === '복습';
@@ -151,6 +155,15 @@ function drawToday() {
   $('#did').setAttribute('aria-pressed', did);
   $('#did').onclick = () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
   $('#daily').textContent = daily(now);
+  const late = missed(on), grid = el('div', 'grid');
+  $('#missed').hidden = !resting();
+  for (const l of late.slice(0, 12)) {
+    const cell = el('div', 'day'), t = el('button', 't');
+    t.type = 'button'; t.append(el('small', '', `${l.key}(${l.wd})`), el('strong', '', l.text));
+    t.onclick = () => { location.hash = l.key.replace('/', '-'); };
+    cell.append(t); grid.append(cell);
+  }
+  $('#missed').replaceChildren(el('h2', '', late.length ? `못 읽은 말씀 ${late.length}일` : '못 읽은 말씀이 없습니다'), el('p', '', late.length ? `복습하는 날에만 열립니다. 읽고 한 구절을 쓰면 그날로 표시됩니다.${late.length > 12 ? ' 앞에서부터 열두 날씩 보입니다.' : ''}` : '그동안의 말씀을 모두 읽었습니다.'), ...(late.length ? [grid] : []));
   const bell = keep.get('bell');
   $('#bell').hidden = !BELL;
   $('#bell').textContent = bell ? `알림 ${bell.at}` : '알림 받기';
@@ -211,7 +224,7 @@ $('#bell').onclick = () => {
 let tab = 'read', listY = 0;
 async function showDay() {
   const x = me && DAYS.find(d => d.key === location.hash.slice(1).replace('-', '/') && d.text !== '복습');
-  if (x && x.key !== day) { history.replaceState(null, '', location.pathname); showDay(); return hail(0, CLOSED); }
+  if (x && !canOpen(x)) { history.replaceState(null, '', location.pathname); showDay(); return hail(0, CLOSED); }
   const was = !$('#day').hidden;
   if (x && !was) listY = scrollY;
   $('#day').hidden = !x;
@@ -323,8 +336,8 @@ async function sync() {
     if (r.error === 'auth') { me = null; store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
     me.marks = r.marks;
-    const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && r.day !== day;
-    if (turned) day = r.day;
+    const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
+    if (turned) { day = r.day; free = !!r.open; }
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
     for (const k in set) if (me.wait[k] === set[k]) delete me.wait[k];
     store(); tries = 0; note(lost ? '날짜가 지나 저장되지 않은 표시가 있습니다. 말씀은 그날에만 표시할 수 있습니다.' : '');

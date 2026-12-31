@@ -129,7 +129,7 @@ const setClass = pickClass($('#eGrade'), $('#eRoom'));
 function show(p) {
   picked = p;
   $('#eName').value = p.name; setClass(p.cls);
-  $('#ePw').value = ''; $('#drop').hidden = !chief;
+  $('#drop').hidden = !chief;
   $('#eSay').textContent = ''; $('#drop').textContent = '학생 삭제'; $('#drop').dataset.sure = '';
   $('#card').showModal();
 }
@@ -147,16 +147,6 @@ $('#save').onclick = () => $('#eRoom').value ? change({ do: 'edit', name: $('#eN
 $('#drop').onclick = () => {
   if ($('#drop').dataset.sure) return change({ do: 'drop' });
   $('#drop').dataset.sure = '1'; $('#drop').textContent = '기록까지 지워집니다. 한 번 더 누르면 삭제';
-};
-$('#reset').onclick = async () => {
-  $('#reset').disabled = true;
-  try {
-    const r = await api({ do: 'reset', token: me.token, id: picked.id, pw: $('#ePw').value });
-    if (r.error === 'auth') leave();
-    else if (r.pw) { $('#ePw').value = ''; $('#eSay').replaceChildren('바꾼 비밀번호', el('b', '', r.pw)); }
-    else $('#eSay').textContent = SAY[r.error] || '만들지 못했습니다. 잠시 뒤 다시 해 주세요.';
-  } catch { $('#eSay').textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
-  $('#reset').disabled = false;
 };
 $('#close').onclick = () => $('#card').close();
 $('#leave').onclick = () => leave();
