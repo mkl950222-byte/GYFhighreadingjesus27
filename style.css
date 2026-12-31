@@ -73,8 +73,6 @@ header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-
 .tabs button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--navy); }
 #dayBody { padding-top: 8px; padding-bottom: 48px; }
 #dayBody h2 { font-size: 20px; margin: 26px 0 10px; }
-#dayBody .v { font-size: 18px; line-height: 1.85; padding-left: 28px; position: relative; margin-bottom: 4px; word-break: normal; overflow-wrap: anywhere; }
-#dayBody .v b { position: absolute; left: 0; top: .35em; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--sub); }
 #dayBody .ver { display: flex; gap: 8px; margin: 14px 0 10px; }
 .ver button { flex: 1 1 auto; padding: 0 5px; white-space: nowrap; height: 40px; border: 1px solid #aeb7c2; border-radius: 4px; font-size: 15px; }
 .ver button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
