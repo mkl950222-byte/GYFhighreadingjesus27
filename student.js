@@ -523,7 +523,7 @@ function count() {
   const on = marks(), list = DAYS.filter(x => x.m === month);
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
   drawToday();
-  $('#year').textContent = `전체 ${on.size} / ${DAYS.length}일, 강의 ${heardOf(me).size} / ${SUNDAYS.length}편`;
+  $('#year').textContent = `강의 ${heardOf(me).size} / ${SUNDAYS.length}편, 전체 ${on.size} / ${DAYS.length}일`;
 }
 
 /* 저장: 누른 것은 휴대폰에 먼저 남기고, 연결되면 보냅니다 */

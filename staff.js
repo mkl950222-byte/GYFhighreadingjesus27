@@ -132,7 +132,7 @@ for (const b of $('#who').children) b.onclick = () => { whose = b.dataset.w; dra
 function mine(list) {
   const on = marksOf(own(me)), ear = heardOf(own(me)), box = el('div', 'own');
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
-  $('#people').textContent = `전체 ${on.size} / ${DAYS.length}일, 강의 ${ear.size} / ${SUNDAYS.length}편`;
+  $('#people').textContent = `강의 ${ear.size} / ${SUNDAYS.length}편, 전체 ${on.size} / ${DAYS.length}일`;
   box.append(el('p', '', '다른 교역자와 선생님에게는 보이지 않는 개인 기록입니다.'));
   let w = -1, grid;
   const put = (x, did, say, top) => {
@@ -180,7 +180,7 @@ function draw() {
   const cls = x => [x.film || (x.wd === '월' && !SUNDAYS.some(s => s.w === x.w && s.m === x.m)) ? 'mon' : '', x.key === TODAY ? 'now' : ''].join(' ').trim();
   const cols = [...list, ...SUNDAYS.filter(x => x.m === month)].sort((a, b) => a.d - b.d);
   const table = el('table'), h = el('tr'), body = el('tbody'), thead = el('thead');
-  h.append(el('th', '', '이름'), el('th', '', '이달'), el('th', '', '전체'), el('th', '', '강의'));
+  h.append(el('th', '', '이름'), el('th', '', '이달'), el('th', '', '강의'), el('th', '', '전체'));
   for (const x of cols) { const t = el('th', cls(x), String(x.d)); t.append(el('br'), x.film ? '강의' : x.wd); h.append(t); }
   thead.append(h);
   const num = (a, z) => { const c = el('td', 'n', String(a)); c.append(el('small', '', '/' + z)); return c; };
@@ -194,7 +194,7 @@ function draw() {
     for (const p of group) {
       const tr = el('tr'), th = el('th'), b = el('button', '', p.name);
       b.type = 'button'; b.onclick = () => show(p); th.append(b);
-      tr.append(th, num(list.filter(x => p.on.has(x.key)).length, list.length), num(p.on.size, DAYS.length), num(p.ear.size, SUNDAYS.length));
+      tr.append(th, num(list.filter(x => p.on.has(x.key)).length, list.length), num(p.ear.size, SUNDAYS.length), num(p.on.size, DAYS.length));
       for (const x of cols) {
         const d = el('td', cls(x));
         if ((x.film ? p.ear : p.on).has(x.key)) { const i = el('i', x.film ? 'ear' : ''); i.setAttribute('role', 'img'); i.setAttribute('aria-label', x.film ? '들음' : '읽음'); d.append(i); }
