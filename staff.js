@@ -82,9 +82,8 @@ function joined() {
 
 function draw() {
   for (const b of $('#views').children) b.setAttribute('aria-pressed', b.dataset.v === view);
-  $('#app').classList.toggle('setting', view === 'set' || view === 'prefs');
-  $('#app').classList.toggle('prefs', view === 'prefs');
-  if (view === 'set' || view === 'prefs') return;
+  $('#app').classList.toggle('setting', view === 'prefs');
+  if (view === 'prefs') return;
   $('#months').hidden = view === 'join';
   if (view === 'join') {
     $('#month').textContent = '학생 가입';
