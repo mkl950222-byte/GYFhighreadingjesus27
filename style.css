@@ -229,3 +229,5 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 #dayBody .pair { margin-bottom: 18px; line-height: 1.75; }
 #dayBody .pair p { margin: 0 0 6px; }
 #dayBody .pair small { display: block; font-size: 12px; line-height: 1.6; color: var(--navy); font-weight: 700; }
+.set textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #aeb7c2; border-radius: 4px; font: inherit; font-size: 17px; line-height: 1.5; color: var(--ink); resize: none; outline: 0; }
+.set textarea:focus, .set textarea:focus-visible { outline: 0; border-color: var(--navy); }
