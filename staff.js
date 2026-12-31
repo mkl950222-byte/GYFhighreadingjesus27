@@ -24,6 +24,7 @@ async function load() {
       return $('#box').replaceChildren(el('p', 'empty', '교역자가 확인하면 기록이 보입니다.'));
     }
     if (r.error) throw new Error(r.error);
+    if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
     $('#waiting').replaceChildren(...r.waiting.map(ask));
     people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     note(''); draw();
