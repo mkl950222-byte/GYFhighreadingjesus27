@@ -82,8 +82,9 @@ function joined() {
 
 function draw() {
   for (const b of $('#views').children) b.setAttribute('aria-pressed', b.dataset.v === view);
-  $('#app').classList.toggle('setting', view === 'set');
-  if (view === 'set') return;
+  $('#app').classList.toggle('setting', view === 'set' || view === 'prefs');
+  $('#app').classList.toggle('prefs', view === 'prefs');
+  if (view === 'set' || view === 'prefs') return;
   $('#months').hidden = view === 'join';
   if (view === 'join') {
     $('#month').textContent = '학생 가입';
@@ -152,6 +153,7 @@ $('#drop').onclick = () => {
 };
 $('#close').onclick = () => $('#card').close();
 $('#leave').onclick = () => leave();
+$('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 가입한 기록이 모두 지워집니다.', leave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open) load(); });
 
 open();

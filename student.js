@@ -3,7 +3,7 @@ let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY, free = false;   // free: 시험해 보는 동안 모든 날짜가 열림
+let day = TODAY, free = Date.now() < Date.parse('2027-01-11T00:00+09:00');   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
 const resting = () => DAYS.some(x => x.key === day && x.text === '복습');
@@ -413,8 +413,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
 });
 
-/* 성경 읽기와 건의사항 */
-[...$('#pages').children].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
+/* 성경 읽기, 건의사항, 설정 */
+[...$('#pages').children].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i > 0); $('#app').classList.toggle('prefs', i === 2); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
 $('#leave').onclick = async () => {
@@ -423,12 +423,19 @@ $('#leave').onclick = async () => {
     if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
   if (keep.get('bell')) try { await bellOff(); } catch { $('#out').close(); note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  bye();
+};
+function bye() {
   if (window.caches) caches.delete('mine');
   if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
   $('#cheer').hidden = true;
   me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
-};
-
+  $('#pages').children[0].click();
+}
+$('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
+  bye();
+  if (keep.get('bell')) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
+});
 /* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
 if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();

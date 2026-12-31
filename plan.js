@@ -115,6 +115,26 @@ for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
   ask(box, close); document.body.append(box); box.showModal();
 };
+/* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다 */
+function quitting(about, then) {
+  const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기');
+  pw.type = 'password'; pw.maxLength = 100; pw.autocomplete = 'current-password'; label.append(pw);
+  say.setAttribute('role', 'status'); send.type = close.type = 'button';
+  pw.oninput = () => { say.textContent = ''; };
+  close.onclick = () => box.close(); box.onclose = () => box.remove();
+  send.onclick = async () => {
+    if (!pw.value) { say.textContent = PW.pw; return; }
+    send.disabled = true;
+    try {
+      const r = await api({ do: 'quit', token: me.token, pw: pw.value });
+      if (r.ok) { label.remove(); say.remove(); send.remove(); box.children[1].textContent = '계정과 기록을 모두 지웠습니다.'; await then(); return; }
+      say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, auth: '나갔다가 다시 들어온 뒤 해 주세요.', last: '교역자가 한 명뿐이라 지울 수 없습니다. 다른 교역자를 먼저 허용해 주세요.' }[r.error] || '지우지 못했습니다. 잠시 뒤 다시 해 주세요.';
+    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
+    send.disabled = false;
+  };
+  box.append(el('h2', '', '계정 삭제'), el('p', '', about + ' 이미 보낸 건의사항은 남습니다.'), label, say, send, close);
+  document.body.append(box); box.showModal();
+}
 /* 앱을 켜 둔 채 날이 바뀌면 오늘 날짜로 다시 엽니다 */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && new Date().toDateString() !== NOW.toDateString()) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
