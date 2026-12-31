@@ -231,6 +231,27 @@ const VER = {
   esv: ['ESV', '', you(59)],
   niv: ['NIV', '', you(111)]
 };
+/* 개역개정: 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
+async function nkr(day) {
+  const file = await fetch(`nkr/${day}.bin`);
+  if (!file.ok) throw new Error(file.status);
+  if (!me.key) { const r = await api({ do: 'text', token: me.token }); if (!r.key) throw new Error(r.error); me.key = r.key; store(); }
+  const raw = new Uint8Array(await file.arrayBuffer()), key = await crypto.subtle.importKey('raw', Uint8Array.from(me.key.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
+  const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(day) }, key, raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(text));
+}
+function verses(list) {
+  const out = [];
+  for (const [b, c, rows] of list) {
+    out.push(el('h2', '', chapter(b, c)));
+    for (const [n, t, heads] of rows) {
+      for (const h of heads) out.push(el('h3', '', h));
+      if (t) { const p = el('p', n && !/-/.test(n) ? 'v' : 'v wide-no'); p.append(el('b', '', n), t); out.push(p); }
+    }
+  }
+  out.push(el('p', 'src', NKR));
+  return out;
+}
 const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
@@ -248,13 +269,19 @@ function fill(x, data) {
       pick.append(b);
     }
     box.append(pick);
+    const text = el('div'), list = el('div');
+    box.append(text, list);
+    if (ver === 'gae' && NKR) {
+      text.append(el('p', 'empty', '본문을 불러오고 있습니다.')); list.hidden = true;
+      nkr(x.key.replace('/', '-')).then(r => text.replaceChildren(...verses(r)), () => { text.replaceChildren(); list.hidden = false; });
+    }
     for (const [book, ch] of data.r) {
       const a = el('a', 'go', chapter(book, ch));
       a.href = VER[ver][2](book, ch); a.target = '_blank'; a.rel = 'noopener noreferrer';
-      if (!VER[ver][1]) a.onclick = e => { e.preventDefault(); page(data.r, data.r.findIndex(r => r[0] === book && r[1] === ch), ver); };
-      box.append(a);
+      if (ver !== 'gae') a.onclick = e => { e.preventDefault(); page(data.r, data.r.findIndex(r => r[0] === book && r[1] === ch), ver); };
+      list.append(a);
     }
-    if (VER[ver][1]) box.append(el('p', 'src', VER[ver][1]));
+    if (VER[ver][1]) list.append(el('p', 'src', VER[ver][1]));
   } else box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a));
   const paint = () => { const on = marks().has(x.key); done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '읽었습니다'; };
   done.type = 'button';
