@@ -252,6 +252,22 @@ function verses(list) {
   out.push(el('p', 'src', NKR));
   return out;
 }
+/* 새번역, ESV, NIV: 성경 앱 유버전이 개발자에게 정식으로 주는 본문을 받아 바로 보여 줍니다(저장하지 않음) */
+const YVN = { snt: 142, esv: 59, niv: 111 };
+async function yvp(ver, list) {
+  const get = async path => { const r = await fetch(`https://api.youversion.com/v1/bibles/${YVN[ver]}${path}`, { headers: { 'X-YVP-App-Key': YVP } }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const [info, ...all] = await Promise.all([get(''), ...list.map(([b, c]) => get(`/passages/${VER[ver][2](b, c).split('/').pop()}?format=html&include_headings=true`))]);
+  const note = (info.copyright || info.promotional_content || '').trim();
+  if (!note) throw new Error('note');
+  const copy = (from, to) => {
+    for (const n of from.childNodes) {
+      if (n.nodeType === 3) to.append(n.data);
+      else if (n.nodeType === 1 && !/^(script|style|iframe|object|link|img)$/i.test(n.tagName)) { const e = el(/^(p|div|h[1-6])$/i.test(n.tagName) ? 'div' : 'span', n.className); copy(n, e); to.append(e); }
+    }
+    return to;
+  };
+  return [...all.flatMap((p, i) => [el('h2', '', chapter(...list[i])), copy(new DOMParser().parseFromString(p.content, 'text/html').body, el('div', 'yv'))]), el('p', 'src', note)];
+}
 const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
@@ -261,7 +277,7 @@ function fill(x, data) {
   }
   box.replaceChildren();
   if (tab === 'read') {
-    const ver = VER[keep.get('ver')] ? keep.get('ver') : 'snt', pick = el('div', 'ver');
+    const ver = VER[keep.get('ver')] ? keep.get('ver') : 'gae', pick = el('div', 'ver');
     for (const v in VER) {
       const b = el('button', '', VER[v][0]);
       b.type = 'button'; b.setAttribute('aria-pressed', v === ver);
@@ -274,6 +290,9 @@ function fill(x, data) {
     if (ver === 'gae' && NKR) {
       text.append(el('p', 'empty', '본문을 불러오고 있습니다.')); list.hidden = true;
       nkr(x.key.replace('/', '-')).then(r => text.replaceChildren(...verses(r)), () => { text.replaceChildren(); list.hidden = false; });
+    } else if (ver !== 'gae' && YVP) {
+      text.append(el('p', 'empty', '본문을 불러오고 있습니다.')); list.hidden = true;
+      yvp(ver, data.r).then(r => text.replaceChildren(...r), () => { text.replaceChildren(); list.hidden = false; });
     }
     for (const [book, ch] of data.r) {
       const a = el('a', 'go', chapter(book, ch));

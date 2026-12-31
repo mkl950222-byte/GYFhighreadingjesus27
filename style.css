@@ -222,3 +222,8 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 #dayBody .v b { position: absolute; left: 0; top: .35em; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--sub); }
 #dayBody .wide-no { padding-left: 0; }
 #dayBody .wide-no b { position: static; margin-right: 8px; }
+#dayBody .yv { font-size: 18px; line-height: 1.85; }
+#dayBody .yv > div, #dayBody .yv > div > div { margin-bottom: 8px; }
+#dayBody .yv-vlbl { font-size: 12px; color: var(--sub); margin: 0 6px 0 2px; vertical-align: .3em; }
+#dayBody .yv-h { font-size: 15px; font-weight: 700; color: var(--navy); margin: 22px 0 8px; }
+#dayBody .yv-n { display: none; }
