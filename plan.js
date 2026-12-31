@@ -90,6 +90,21 @@ for (const b of document.querySelectorAll('.install')) {
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 addEventListener('appinstalled', () => { for (const b of document.querySelectorAll('.install')) b.hidden = true; });
+async function post(mail) {
+  const r = await api({ do: 'report', ...mail });
+  if (r.error !== 'server') keep.set('mails', (keep.get('mails') || []).filter(m => m.text !== mail.text));
+  return r;
+}
+setTimeout(async () => { for (const m of keep.get('mails') || []) try { await post(m); } catch { return; } }, 4000);
+/* 화면에서 난 오류를 남겨 고칠 수 있게 합니다. 이름은 보내지 않습니다 */
+const told = new Set();
+function oops(e) {
+  const x = e.reason || e.error || e, text = String(x && x.stack || e.message || x).slice(0, 600);
+  if (told.has(text) || told.size > 2 || /Failed to fetch|Load failed|NetworkError|AbortError|extension:|ResizeObserver/i.test(text)) return;
+  told.add(text);
+  api({ do: 'oops', text, page: location.pathname.split('/').pop() || 'index.html', phone: navigator.userAgent }).catch(() => {});
+}
+addEventListener('error', oops); addEventListener('unhandledrejection', oops);
 /* 건의사항: 로그인 화면과 설정 탭에서 같은 창을 엽니다 */
 for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
@@ -101,13 +116,16 @@ for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   close.onclick = () => box.close(); box.onclose = () => box.remove();
   send.onclick = async () => {
     if (!text.value.trim()) { say.textContent = '내용을 적어 주세요.'; return; }
-    send.disabled = true; say.textContent = '';
+    // 바로 접수했다고 보여 주고 뒤에서 보냅니다. 연결이 안 되면 이 기기에 두었다가 다시 보냅니다
+    const mail = { text: text.value, token: user ? user.token : '' }, shown = about.textContent;
+    label.hidden = send.hidden = true; say.textContent = ''; about.textContent = '접수되었습니다. 알려 주셔서 고맙습니다.';
+    keep.set('mails', [...(keep.get('mails') || []), mail]);
     try {
-      const r = await api({ do: 'report', text: text.value, token: user ? user.token : '' });
-      if (r.ok) { label.remove(); send.remove(); say.remove(); about.textContent = '접수되었습니다. 알려 주셔서 고맙습니다.'; return; }
+      const r = await post(mail);
+      if (r.ok) return;
+      label.hidden = send.hidden = false; about.textContent = shown;
       say.textContent = { many: '오늘은 더 접수할 수 없습니다. 내일 다시 보내 주세요.', auth: '나갔다가 다시 들어온 뒤 보내 주세요.' }[r.error] || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.';
-    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
-    send.disabled = false;
+    } catch { about.textContent = '인터넷에 연결되면 보내겠습니다. 알려 주셔서 고맙습니다.'; }
   };
   box.append(el('h2', '', '건의사항'), about, label, say, send, close);
   document.body.append(box); box.showModal();

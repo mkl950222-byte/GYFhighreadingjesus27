@@ -5,21 +5,29 @@ const FILES = ['./', 'index.html', 'staff.html', 'style.css', 'config.js', 'days
   'nanumsquare-regular.woff2', 'nanumsquare-bold.woff2', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(b => b.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* 받아 둔 것을 먼저 보여 줍니다. 판 번호(?v=)가 붙은 파일은 바뀌지 않으니 그대로 쓰고, 나머지는 뒤에서 새로 받아 둡니다.
+   화면(html)은 새것을 0.8초까지 기다리고, 늦으면 받아 둔 것을 씁니다 */
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith((async () => {
-    const box = await caches.open(BOX);
-    try {
-      const r = await fetch(e.request, { cache: 'no-cache' });
-      if (r.ok) await box.put(e.request, r.clone());
-      return r;
-    } catch (err) {
-      const old = await box.match(e.request, { ignoreSearch: true });
-      if (old) return old;
-      throw err;
-    }
-  })());
+  const page = e.request.mode === 'navigate', key = page ? u.origin + u.pathname : e.request, fixed = u.searchParams.has('v');
+  const box = caches.open(BOX), keepAlive = [];
+  const fresh = async () => {
+    const r = await fetch(e.request, { cache: 'no-cache' }), b = await box;
+    if (r.ok) { const copy = r.clone(); if (fixed) await b.delete(u.origin + u.pathname, { ignoreSearch: true }); await b.put(key, copy); }
+    return r;
+  };
+  const answer = (async () => {
+    const b = await box, old = await b.match(key);
+    if (fixed && old) return old;
+    const job = fresh();
+    keepAlive.push(job.catch(() => {}));
+    if (!old) return job.catch(async err => { const any = await b.match(key, { ignoreSearch: true }); if (any) return any; throw err; });
+    if (!page) return old;
+    return Promise.race([job.catch(() => old), new Promise(r => setTimeout(r, 800, old))]);
+  })();
+  e.respondWith(answer);
+  e.waitUntil(answer.then(() => Promise.all(keepAlive), () => {}));
 });
 /* 알림: 서버는 빈 신호만 보내고, 글은 이 휴대폰에 남아 있는 기록으로 만듭니다 */
 self.addEventListener('push', e => e.waitUntil((async () => {

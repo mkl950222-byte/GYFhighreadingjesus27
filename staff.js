@@ -9,26 +9,44 @@ function open() {
   $('#app').hidden = !me;
   if (me) $('#me').textContent = me.who; else location.replace('./');
 }
-function leave() { me = null; people = null; keep.set('staff', null); open(); }
+function leave() { me = null; people = null; keep.set('seen', null); keep.set('staff', null); open(); }
 
+/* 지난번에 본 기록을 먼저 보여 주고, 새 기록은 뒤에서 받아 바꿉니다. 나가면 이 기기에서 지웁니다 */
+let data = null, seq = 0;
+function put(r) {
+  data = r;
+  $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
+  best(r.top || []); team = r.staff; chief = r.all;
+  people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  draw();
+}
+/* 누른 것을 화면에 먼저 반영하고 저장합니다. 저장하지 못하면 알리고 되돌립니다 */
+async function quick(next, body, words) {
+  const old = data; seq++;
+  put(next);
+  try {
+    const r = await api({ ...body, token: me.token });
+    if (r.error === 'auth') return leave();
+    if (r.error) throw r.error;
+    await load();
+  } catch (e) { if (me) { put(old); note(words[e] || '저장하지 못했습니다. 누르면 다시 불러옵니다.'); } }
+}
 async function load() {
   if (!me) return;
-  const who = me;
+  const who = me, mine = ++seq;
   if (!people) { draw(); $('#box').replaceChildren(el('p', 'empty', '기록을 불러오고 있습니다.')); }
   try {
     const r = await api({ do: 'all', token: me.token });
-    if (me !== who) return;
+    if (me !== who || mine !== seq) return;
     if (r.error === 'auth') return leave();
     if (r.error === 'pending') {
-      people = null; draw(); note('');
+      people = null; keep.set('seen', null); draw(); note('');
       return $('#box').replaceChildren(el('p', 'empty', '교역자가 확인하면 기록이 보입니다.'));
     }
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
-    $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
-    best(r.top || []); team = r.staff; chief = r.all;
-    people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    note(''); draw();
+    keep.set('seen', r); note('');
+    if (JSON.stringify(r) !== JSON.stringify(data)) put(r);   // 달라진 것이 있을 때만 다시 그립니다
   } catch { if (me === who) { note('기록을 불러오지 못했습니다. 누르면 다시 불러옵니다.'); } }
 }
 $('#note').onclick = load;
@@ -36,11 +54,7 @@ $('#note').onclick = load;
 /* 처음 들어온 교역자와 선생님을 먼저 허용된 교역자가 확인합니다 */
 function ask(w, pw) {
   const row = el('div', 'ask'), yes = el('button', '', '허용'), no = el('button', '', '거절');
-  const send = async ok => {
-    yes.disabled = no.disabled = true;
-    try { const r = await api({ do: pw ? 'newpw' : 'allow', token: me.token, id: w.id, ok }); if (r.error === 'auth') return leave(); await load(); }
-    catch { yes.disabled = no.disabled = false; note('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
-  };
+  const send = ok => quick({ ...data, waiting: data.waiting.filter(x => x.id !== w.id), asks: data.asks.filter(x => x.id !== w.id || !pw) }, { do: pw ? 'newpw' : 'allow', id: w.id, ok }, {});
   yes.type = no.type = 'button';
   yes.onclick = () => send(true); no.onclick = () => send(false);
   row.append(pw ? el('span', '', `${w.who}, 새 비밀번호 신청 (${w.at}). 본인에게 확인한 뒤 허용해 주세요.`) : el('span', '', w.who), yes, no);
@@ -50,7 +64,7 @@ function ask(w, pw) {
 /* 연말 1, 2, 3등 */
 function best(top) {
   $('#top').hidden = !top.length;
-  if (!top.length) return;
+  if (!top.length) return $('#top').replaceChildren();
   const list = el('ol');
   for (const p of top) {
     const row = el('li');
@@ -135,15 +149,15 @@ function show(p) {
   $('#eSay').textContent = ''; $('#drop').textContent = '학생 삭제'; $('#drop').dataset.sure = '';
   $('#card').showModal();
 }
-async function change(body) {
-  $('#save').disabled = $('#drop').disabled = true;
-  try {
-    const r = await api({ ...body, token: me.token, id: picked.id });
-    if (r.error === 'auth') leave();
-    else if (r.error) $('#eSay').textContent = SAY[r.error] || '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.';
-    else { $('#card').close(); await load(); }
-  } catch { $('#eSay').textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
-  $('#save').disabled = $('#drop').disabled = false;
+function change(body) {
+  const id = picked.id, rest = data.people.filter(p => p.id !== id), flat = s => s.normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  if (body.do === 'edit') {
+    if (!/^[가-힣A-Za-z][가-힣A-Za-z0-9 ]{1,19}$/.test(body.name.trim())) return $('#eSay').textContent = SAY.name;
+    if (rest.some(p => p.cls === body.cls && flat(p.name) === flat(body.name))) return $('#eSay').textContent = SAY.same;
+    rest.push({ ...data.people.find(p => p.id === id), name: body.name.trim(), cls: body.cls });
+  }
+  $('#card').close();
+  quick({ ...data, people: rest }, { ...body, id }, SAY);
 }
 $('#save').onclick = () => $('#eRoom').value ? change({ do: 'edit', name: $('#eName').value, cls: $('#eRoom').value }) : $('#eSay').textContent = SAY.cls;
 $('#drop').onclick = () => {
@@ -156,4 +170,5 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open) load(); });
 
 open();
+if (me && keep.get('seen')) put(keep.get('seen'));
 load();

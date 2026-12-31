@@ -3,7 +3,7 @@ let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY, free = Date.now() < Date.parse('2027-01-11T00:00+09:00');   // free: 시험해 보는 동안 모든 날짜가 열림
+let day = TODAY, free = false;   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
 let tried = '';   // 시험해 보는 동안 눌러 본 복습하는 날. 그날이 된 것처럼 못 읽은 말씀을 보여 줍니다
@@ -73,8 +73,8 @@ $('#gate').onsubmit = async e => {
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
-      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {} }; store(); open(); }
-      else { keep.set('staff', { token: r.token, who: r.who }); open(); }
+      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {}, key: r.key }; store(); open(); }
+      else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); open(); }
     }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
@@ -228,12 +228,15 @@ $('#bell').onclick = () => {
     send.disabled = off.disabled = true; say.textContent = '';
     try {
       if (await Notification.requestPermission() !== 'granted') return fail('휴대폰에서 알림이 막혀 있습니다. 설정에서 리딩지저스의 알림을 허용한 뒤 다시 눌러 주세요.');
-      const reg = await navigator.serviceWorker.ready, { key } = await api({ do: 'bellkey' });
+      const reg = await navigator.serviceWorker.ready, key = keep.get('bellkey') || (await api({ do: 'bellkey' })).key;
       const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
       const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-      const r = await api({ do: 'bell', token: me.token, at: at.value, to: sub.endpoint });
+      // 먼저 켠 것으로 보여 주고, 저장하지 못하면 되돌립니다
+      const was = keep.get('bell'), saved = api({ do: 'bell', token: me.token, at: at.value, to: sub.endpoint });
+      keep.set('bell', { at: at.value }); say.textContent = ''; $('#bell').textContent = `알림 ${at.value}`; send.textContent = '켰습니다';
+      const r = await saved.catch(e => { keep.set('bell', was); drawToday(); send.textContent = '알림 켜기'; throw e; });
+      if (!r.ok) { keep.set('bell', was); drawToday(); send.textContent = '알림 켜기'; }
       if (!r.ok) return fail(r.error === 'auth' ? '나갔다가 다시 들어온 뒤 켜 주세요.' : r.error === 'to' ? '이 브라우저에서는 알림을 받을 수 없습니다. Chrome이나 Safari로 열어 주세요.' : '알림을 켜지 못했습니다. 잠시 뒤 다시 해 주세요.');
-      keep.set('bell', { at: at.value });
       reg.showNotification('알림을 켰습니다', { body: `날마다 ${clock(at.value)}에 알려 드리겠습니다.`, icon: 'icon-192.png', tag: 'today', lang: 'ko' }).catch(() => {});
       end(`날마다 ${clock(at.value)}에 알려 드리겠습니다.`);
     } catch { fail('알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'); }
@@ -259,6 +262,7 @@ async function showDay() {
   tab = 'read';
   $('#dayTitle').textContent = `${x.key}(${x.wd}) ${x.text}`;
   $('#dayBody').replaceChildren(el('p', 'empty', '불러오고 있습니다.'));
+  for (const v of picks) nkr(x.key.replace('/', '-'), v).catch(() => {});
   scrollTo(0, 0);
   try {
     const r = await fetch(`day/${x.key.replace('/', '-')}.json`);
@@ -270,7 +274,13 @@ async function showDay() {
 /* 네 가지 성경. 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
 let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
 if (!picks.length) picks = ['nkr'];
-async function nkr(day, v = 'nkr') {
+const texts = new Map();
+function nkr(day, v = 'nkr') {
+  const k = v + day;
+  if (!texts.has(k)) { const job = unlock(day, v); texts.set(k, job); job.catch(() => texts.delete(k)); }
+  return texts.get(k);
+}
+async function unlock(day, v) {
   const file = await fetch(`${v}/${day}.bin`);
   if (!file.ok) throw new Error(file.status);
   if (!me.key) { const r = await api({ do: 'text', token: me.token }); if (!r.key) throw new Error(r.error); me.key = r.key; store(); }
@@ -413,6 +423,8 @@ async function sync() {
     me.marks = r.marks;
     const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
     if (turned) { day = r.day; free = !!r.open; }
+    if (r.key) me.key = r.key;
+    if (r.bell) keep.set('bellkey', r.bell);
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
     for (const k in set) if (me.wait[k] === set[k]) delete me.wait[k];
     store(); tries = 0; note(lost ? '날짜가 지나 저장되지 않은 표시가 있습니다. 말씀은 그날에만 표시할 수 있습니다.' : '');
@@ -459,3 +471,17 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
 if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();
 sync();
+/* 기다리지 않게 미리 받아 둡니다: 오늘과 다음 날의 본문, 해설 */
+const calm = window.requestIdleCallback || (f => setTimeout(f, 600));
+function ahead() {
+  if (!me || !me.key) return;
+  const i = DAYS.findIndex(x => x.key === day), near = i < 0 ? DAYS.slice(0, 1) : [...DAYS.slice(i, i + 2), ...missed(marks()).slice(0, 3)];
+  for (const x of near) if (x.text !== '복습') {
+    const d = x.key.replace('/', '-');
+    fetch(`day/${d}.json`).catch(() => {});
+    for (const v of picks) nkr(d, v).catch(() => {});
+  }
+}
+setTimeout(() => calm(ahead), 1500);
+/* 로그인 화면이면 서버를 미리 깨워 둡니다 */
+if (!me && !keep.get('staff')) fetch(API, { credentials: 'omit' }).catch(() => {});
