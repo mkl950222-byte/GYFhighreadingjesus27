@@ -13,12 +13,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=75b117d1">
+<link rel="stylesheet" href="style.css?v=85050333">
 </head>
 <body>
 <div id="app" class="wide" hidden>
   <header>
     <div class="bar"><h1 id="me"></h1><button type="button" id="leave">나가기</button></div>
+    <nav class="tabs" id="views"><button type="button" data-v="read" aria-pressed="true">읽기 기록</button><button type="button" data-v="join" aria-pressed="false">가입 현황</button></nav>
     <nav class="months" id="months" aria-label="월"></nav>
   </header>
   <main class="wide">
@@ -38,13 +39,14 @@
   <div class="pick" hidden><span>반</span><div id="eRoom"></div></div>
   <p id="eSay" class="bad" role="status"></p>
   <button type="button" class="solid" id="save">저장</button>
-  <button type="button" class="plain" id="reset">새 비밀번호 만들기</button>
-  <button type="button" class="plain" id="drop">명단에서 빼기</button>
+  <label class="new">새 비밀번호<input id="ePw" maxlength="100" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="비워 두면 숫자 네 자리로"></label>
+  <button type="button" class="line" id="reset">비밀번호 바꾸기</button>
+  <button type="button" class="plain" id="drop">학생 삭제</button>
   <button type="button" class="plain" id="close">닫기</button>
 </dialog>
 
-<script src="config.js?v=75b117d1"></script>
-<script src="plan.js?v=75b117d1"></script>
-<script src="staff.js?v=75b117d1"></script>
+<script src="config.js?v=85050333"></script>
+<script src="plan.js?v=85050333"></script>
+<script src="staff.js?v=85050333"></script>
 </body>
 </html>

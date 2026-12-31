@@ -135,3 +135,13 @@ dialog textarea:focus, dialog textarea:focus-visible { outline: 0; border-color:
 .top strong { font-size: 17px; }
 .top span, .top p { font-size: 13.5px; color: var(--sub); }
 .top i { font-style: normal; font-weight: 700; }
+dialog .line { width: 100%; height: 48px; border: 1px solid var(--navy); border-radius: 4px; color: var(--navy); font-weight: 700; }
+dialog .new { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+dialog .new input::placeholder { font-size: 15px; color: #7c8591; }
+.joined { max-width: 560px; padding: 0 18px; }
+.joined h2 { font-size: 15px; color: var(--navy); padding: 20px 0 8px; border-bottom: 1.5px solid var(--navy); }
+.joined ul { list-style: none; padding: 0; }
+.joined li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--line); color: var(--sub); font-size: 14px; }
+.joined .who { color: var(--ink); font-size: 16px; text-align: left; min-height: 44px; display: flex; align-items: center; flex: 1; }
+.joined .yes { color: var(--navy); font-weight: 700; }
+dialog p.bad b { color: var(--navy); }

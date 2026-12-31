@@ -1,8 +1,8 @@
-let me = keep.get('staff'), people = null, month = FIRST_MONTH, picked = null;
+let me = keep.get('staff'), people = null, team = [], view = 'read', chief = false, month = FIRST_MONTH, picked = null;
 
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
-  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 명단에서 빠졌거나 다른 반으로 옮긴 학생입니다.'
+  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 삭제되었거나 다른 반으로 옮긴 학생입니다.'
 };
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function open() {
@@ -26,7 +26,7 @@ async function load() {
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
     $('#waiting').replaceChildren(...r.waiting.map(ask));
-    best(r.top || []);
+    best(r.top || []); team = r.staff; chief = r.all;
     people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     note(''); draw();
   } catch { if (me === who) { note('기록을 불러오지 못했습니다. 누르면 다시 불러옵니다.'); } }
@@ -60,7 +60,35 @@ function best(top) {
   $('#top').replaceChildren(el('h2', '', '2027 성경읽기 1, 2, 3등'), list, el('p', '', `전체 ${DAYS.length}일 가운데 읽은 날 수입니다. 날 수가 같으면 같은 등수입니다.`));
 }
 
+/* 읽기 기록과 가입 현황 */
+for (const b of $('#views').children) b.onclick = () => { view = b.dataset.v; draw(); scrollTo(0, 0); };
+function joined() {
+  const out = [], line = (name, state, act) => {
+    const row = el('li'), b = el(act ? 'button' : 'span', 'who', name);
+    if (act) { b.type = 'button'; b.onclick = act; }
+    row.append(b, el('span', /가입$/.test(state) ? 'yes' : '', state));
+    return row;
+  };
+  const part = (title, rows) => { const list = el('ul'); list.append(...rows); out.push(el('h2', '', title), list); };
+  for (const c of Object.keys(CLASSES).sort()) {
+    const group = people.filter(p => p.cls === c);
+    if (group.length) part(`${CLASSES[c]} ${group.filter(p => p.at).length} / ${group.length}명`, group.map(p => line(p.name, p.at ? p.at + ' 가입' : '아직', () => show(p))));
+  }
+  if (team.length) part(`교역자와 선생님 ${team.filter(p => p.state === '허용').length} / ${team.length}명`, team.map(p => line(p.who, p.state === '대기' ? '허용 기다림' : p.at ? p.at + ' 가입' : '아직')));
+  const box = el('div', 'joined');
+  box.append(...out);
+  $('#box').replaceChildren(box);
+}
+
 function draw() {
+  for (const b of $('#views').children) b.setAttribute('aria-pressed', b.dataset.v === view);
+  $('#months').hidden = view === 'join';
+  if (view === 'join') {
+    $('#month').textContent = '학생 가입';
+    $('#people').textContent = people ? `${people.filter(p => p.at).length} / ${people.length}명` : '';
+    if (people) joined();
+    return;
+  }
   monthTabs($('#months'), month, m => { month = m; draw(); });
   const list = DAYS.filter(x => x.m === month);
   $('#month').textContent = `${month}월`;
@@ -101,7 +129,8 @@ const setClass = pickClass($('#eGrade'), $('#eRoom'));
 function show(p) {
   picked = p;
   $('#eName').value = p.name; setClass(p.cls);
-  $('#eSay').textContent = ''; $('#drop').textContent = '명단에서 빼기'; $('#drop').dataset.sure = '';
+  $('#ePw').value = ''; $('#drop').hidden = !chief;
+  $('#eSay').textContent = ''; $('#drop').textContent = '학생 삭제'; $('#drop').dataset.sure = '';
   $('#card').showModal();
 }
 async function change(body) {
@@ -117,14 +146,14 @@ async function change(body) {
 $('#save').onclick = () => $('#eRoom').value ? change({ do: 'edit', name: $('#eName').value, cls: $('#eRoom').value }) : $('#eSay').textContent = SAY.cls;
 $('#drop').onclick = () => {
   if ($('#drop').dataset.sure) return change({ do: 'drop' });
-  $('#drop').dataset.sure = '1'; $('#drop').textContent = '정말 뺄까요? 한 번 더 누르면 빠집니다';
+  $('#drop').dataset.sure = '1'; $('#drop').textContent = '기록까지 지워집니다. 한 번 더 누르면 삭제';
 };
 $('#reset').onclick = async () => {
   $('#reset').disabled = true;
   try {
-    const r = await api({ do: 'reset', token: me.token, id: picked.id });
+    const r = await api({ do: 'reset', token: me.token, id: picked.id, pw: $('#ePw').value });
     if (r.error === 'auth') leave();
-    else if (r.pw) $('#eSay').replaceChildren('새 비밀번호', el('b', '', r.pw));
+    else if (r.pw) { $('#ePw').value = ''; $('#eSay').replaceChildren('바꾼 비밀번호', el('b', '', r.pw)); }
     else $('#eSay').textContent = SAY[r.error] || '만들지 못했습니다. 잠시 뒤 다시 해 주세요.';
   } catch { $('#eSay').textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
   $('#reset').disabled = false;
