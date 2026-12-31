@@ -74,7 +74,6 @@ header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-
 #dayBody { padding-top: 8px; padding-bottom: 48px; }
 #dayBody h2 { font-size: 20px; margin: 26px 0 10px; }
 #dayBody .p { font-size: 17.5px; line-height: 1.9; }
-#dayBody .src { font-size: 13px; color: var(--sub); margin: 28px 0; }
 #dayBody .solid { margin-top: 28px; }
 #dayBody .solid[aria-pressed=true] { background: none; color: var(--navy); border: 1.5px solid var(--navy); }
 .key { padding: 18px 0 40px; font-size: 13px; color: var(--sub); line-height: 1.9; }
@@ -227,3 +226,6 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 #dayBody .pair p { margin: 0 0 6px; }
 #dayBody .pair small { display: block; font-size: 12px; line-height: 1.6; color: var(--navy); font-weight: 700; }
 .set .row { display: block; width: 100%; min-height: 58px; text-align: left; font-size: 17px; font-weight: 700; border-bottom: 1px solid var(--line); }
+dialog.refs h3 { font-size: 15px; margin: 18px 0 4px; }
+dialog.refs p { font-size: 14px; line-height: 1.6; color: var(--sub); margin: 0; }
+dialog.refs .solid { margin-top: 26px; }

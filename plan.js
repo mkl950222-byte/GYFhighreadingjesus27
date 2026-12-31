@@ -110,6 +110,20 @@ for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   box.append(el('h2', '', '건의사항'), about, label, say, send, close);
   document.body.append(box); box.showModal();
 };
+/* 참조: 번역본마다의 저작권 문구 */
+const BIBLES = {
+  nkr: ['개역개정', NKR],
+  sae: ['새번역', '본 사이트에 사용한 『성경전서 새번역』의 저작권은 재단법인 대한성서공회의 소유이며 재단법인 대한성서공회의 허락을 받고 사용하였음.'],
+  esv: ['ESV', 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.'],
+  niv: ['NIV', 'THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.']
+};
+$('#refs').onclick = () => {
+  const box = el('dialog', 'refs'), close = el('button', 'solid', '닫기');
+  close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
+  box.append(el('h2', '', '참조'));
+  for (const v in BIBLES) box.append(el('h3', '', BIBLES[v][0]), el('p', '', BIBLES[v][1]));
+  box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
+};
 /* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다 */
 function quitting(about, then) {
   const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기');

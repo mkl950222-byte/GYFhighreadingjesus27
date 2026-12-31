@@ -243,12 +243,6 @@ async function showDay() {
   } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
 }
 /* 네 가지 성경. 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
-const BIBLES = {
-  nkr: ['개역개정', NKR],
-  sae: ['새번역', '본 사이트에 사용한 『성경전서 새번역』의 저작권은 재단법인 대한성서공회의 소유이며 재단법인 대한성서공회의 허락을 받고 사용하였음.'],
-  esv: ['ESV', 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.'],
-  niv: ['NIV', 'THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.']
-};
 let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
 if (!picks.length) picks = ['nkr'];
 async function nkr(day, v = 'nkr') {
@@ -317,7 +311,7 @@ function fill(x, data) {
       const lists = [];
       for (const [i, job] of on.map(v => nkr(day, v)).map(j => j.then(r => [r], e => [null, e])).entries()) { const [r, e] = await job; if (e) throw e; lists[i] = r; }
       if (now !== turn) return;
-      text.replaceChildren(...(on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0])), ...on.map(v => el('p', 'src', BIBLES[v][1])));
+      text.replaceChildren(...(on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0])));
       done.hidden = false; done.onclick = () => typing(x.key, lists[0], paint);
     } catch {
       if (now !== turn) return;
