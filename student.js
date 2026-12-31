@@ -219,18 +219,6 @@ async function showDay() {
     if (location.hash.slice(1) === x.key.replace('/', '-')) fill(x, data);
   } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
 }
-/* 저작권이 있어 본문을 싣지 않고, 그 장이 펼쳐진 공식 사이트로 보냅니다 */
-const BOOKS = '창세기 gen Genesis,출애굽기 exo Exodus,레위기 lev Leviticus,민수기 num Numbers,신명기 deu Deuteronomy,여호수아 jos Joshua,사사기 jdg Judges,룻기 rut Ruth,사무엘상 1sa 1+Samuel,사무엘하 2sa 2+Samuel,열왕기상 1ki 1+Kings,열왕기하 2ki 2+Kings,역대상 1ch 1+Chronicles,역대하 2ch 2+Chronicles,에스라 ezr Ezra,느헤미야 neh Nehemiah,에스더 est Esther,욥기 job Job,시편 psa Psalm,잠언 pro Proverbs,전도서 ecc Ecclesiastes,아가 sng Song+of+Solomon,이사야 isa Isaiah,예레미야 jer Jeremiah,예레미야애가 lam Lamentations,에스겔 ezk Ezekiel,다니엘 dan Daniel,호세아 hos Hosea,요엘 jol Joel,아모스 amo Amos,오바댜 oba Obadiah,요나 jnh Jonah,미가 mic Micah,나훔 nam Nahum,하박국 hab Habakkuk,스바냐 zep Zephaniah,학개 hag Haggai,스가랴 zec Zechariah,말라기 mal Malachi,마태복음 mat Matthew,마가복음 mrk Mark,누가복음 luk Luke,요한복음 jhn John,사도행전 act Acts,로마서 rom Romans,고린도전서 1co 1+Corinthians,고린도후서 2co 2+Corinthians,갈라디아서 gal Galatians,에베소서 eph Ephesians,빌립보서 php Philippians,골로새서 col Colossians,데살로니가전서 1th 1+Thessalonians,데살로니가후서 2th 2+Thessalonians,디모데전서 1ti 1+Timothy,디모데후서 2ti 2+Timothy,디도서 tit Titus,빌레몬서 phm Philemon,히브리서 heb Hebrews,야고보서 jas James,베드로전서 1pe 1+Peter,베드로후서 2pe 2+Peter,요한일서 1jn 1+John,요한이서 2jn 2+John,요한삼서 3jn 3+John,유다서 jud Jude,요한계시록 rev Revelation'
-  .split(',').reduce((o, s) => { const [k, ko, en] = s.split(' '); o[k] = [ko, en]; return o; }, {});
-/* 새번역, ESV, NIV는 성경 앱 유버전이 다른 화면 안에 띄우는 것을 허용하므로 그 화면을 이 안에 띄웁니다.
-   개역개정은 대한성서공회 사이트에만 있고 그곳은 막아 두어서 새 창으로 엽니다 */
-const you = n => (b, c) => `https://www.bible.com/ko/bible/${n}/${b === '요나' ? 'JON' : BOOKS[b][0].toUpperCase()}.${c}`;
-const VER = {
-  gae: ['개역개정', '개역개정은 대한성서공회 성경읽기에서 새 창으로 열립니다.', (b, c) => `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${BOOKS[b][0]}&chap=${c}&sec=1`],
-  snt: ['새번역', '', you(142)],
-  esv: ['ESV', '', you(59)],
-  niv: ['NIV', '', you(111)]
-};
 /* 개역개정: 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
 async function nkr(day) {
   const file = await fetch(`nkr/${day}.bin`);
@@ -252,34 +240,6 @@ function verses(list) {
   out.push(el('p', 'src', NKR));
   return out;
 }
-/* 받은 본문에서 글과 모양 이름만 옮깁니다 */
-const copy = (from, to) => {
-  for (const n of from.childNodes) {
-    if (n.nodeType === 3) to.append(n.data);
-    else if (n.nodeType === 1 && !/^(script|style|iframe|object|link|img)$/i.test(n.tagName)) { const e = el(/^h[1-6]$/i.test(n.tagName) ? 'h3' : /^(p|div)$/i.test(n.tagName) ? 'div' : 'span', n.className); copy(n, e); to.append(e); }
-  }
-  return to;
-};
-const html = (t, name) => copy(new DOMParser().parseFromString(t, 'text/html').body, el('div', name));
-/* ESV: 출판사 본문을 한 장씩 받습니다. 한 장짜리 책은 한 화면에 책의 절반까지라는 조건 때문에 성경 앱 화면으로 엽니다 */
-const ONE = ['오바댜', '빌레몬서', '요한이서', '요한삼서', '유다서'];
-async function esv(b, c) {
-  const r = await api({ do: 'esv', token: me.token, at: `${BOOKS[b][1].replace(/\+/g, ' ')} ${c}` });
-  if (!r.html) throw new Error(r.error);
-  const link = el('a', '', 'www.esv.org'), note = el('p', 'src', 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. ');
-  link.href = 'https://www.esv.org'; link.target = '_blank'; link.rel = 'noopener noreferrer'; note.append(link);
-  const box = el('div', 'text'); box.append(html(r.html, 'yv'), note);
-  return box;
-}
-/* NIV: 성경 앱 유버전이 개발자에게 정식으로 주는 본문을 받아 바로 보여 줍니다(저장하지 않음) */
-const YVN = { niv: 111 };
-async function yvp(ver, list) {
-  const get = async path => { const r = await fetch(`https://api.youversion.com/v1/bibles/${YVN[ver]}${path}`, { headers: { 'X-YVP-App-Key': YVP } }); if (!r.ok) throw new Error(r.status); return r.json(); };
-  const [info, ...all] = await Promise.all([get(''), ...list.map(([b, c]) => get(`/passages/${VER[ver][2](b, c).split('/').pop()}?format=html&include_headings=true`))]);
-  const note = (info.copyright || info.promotional_content || '').trim();
-  if (!note) throw new Error('note');
-  return [...all.flatMap((p, i) => [el('h2', '', chapter(...list[i])), html(p.content, 'yv')]), el('p', 'src', note)];
-}
 const chapter = (b, c) => `${b} ${c}${b === '시편' ? '편' : '장'}`;
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
@@ -289,60 +249,21 @@ function fill(x, data) {
   }
   box.replaceChildren();
   if (tab === 'read') {
-    const ver = VER[keep.get('ver')] ? keep.get('ver') : 'gae', pick = el('div', 'ver');
-    for (const v in VER) {
-      const b = el('button', '', VER[v][0]);
-      b.type = 'button'; b.setAttribute('aria-pressed', v === ver);
-      b.onclick = () => { keep.set('ver', v); fill(x, data); scrollTo(0, 0); };
-      pick.append(b);
-    }
-    box.append(pick);
-    const text = el('div'), list = el('div');
-    box.append(text, list);
-    if (ver === 'gae' && NKR) {
-      text.append(el('p', 'empty', '본문을 불러오고 있습니다.')); list.hidden = true;
-      nkr(x.key.replace('/', '-')).then(r => text.replaceChildren(...verses(r)), () => { text.replaceChildren(); list.hidden = false; });
-    } else if (YVN[ver] && YVP) {
-      text.append(el('p', 'empty', '본문을 불러오고 있습니다.')); list.hidden = true;
-      yvp(ver, data.r).then(r => text.replaceChildren(...r), () => { text.replaceChildren(); list.hidden = false; });
-    }
-    for (const [book, ch] of data.r) {
-      const a = el('a', 'go', chapter(book, ch));
-      a.href = VER[ver][2](book, ch); a.target = '_blank'; a.rel = 'noopener noreferrer';
-      if (ver !== 'gae') a.onclick = e => { e.preventDefault(); page(data.r, data.r.findIndex(r => r[0] === book && r[1] === ch), ver); };
-      list.append(a);
-    }
-    if (VER[ver][1]) list.append(el('p', 'src', VER[ver][1]));
+    const text = el('div'), draw = () => {
+      text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.'));
+      nkr(x.key.replace('/', '-')).then(r => text.replaceChildren(...verses(r)), () => {
+        const again = el('button', 'plain', '다시 불러오기');
+        again.type = 'button'; again.onclick = draw;
+        text.replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'), again);
+      });
+    };
+    box.append(text); draw();
   } else box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a));
   const paint = () => { const on = marks().has(x.key); done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '읽었습니다'; };
   done.type = 'button';
   done.onclick = () => { mark(x.key, !marks().has(x.key)); paint(); };
   paint();
   box.append(done);
-}
-/* 본문 띄우기: 뒤로 가기를 눌러도 닫힙니다 */
-function page(list, i, ver) {
-  const box = el('dialog', 'page'), bar = el('div', 'bar'), shut = el('button', '', '닫기'), title = el('h1'), hold = el('div', 'hold'), foot = el('div', 'turn'), prev = el('button', '', '이전 장'), next = el('button');
-  shut.type = prev.type = next.type = 'button';
-  const show = () => {
-    const [b, c] = list[i], f = el('iframe'), wait = el('p', 'empty', '본문을 불러오고 있습니다.');
-    title.textContent = `${chapter(b, c)} ${VER[ver][0]}`;
-    f.title = title.textContent; f.referrerPolicy = 'no-referrer'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
-    f.onload = () => wait.remove();
-    const web = () => { f.src = VER[ver][2](b, c); hold.replaceChildren(wait, f); };
-    if (ver === 'esv' && ESV && !ONE.includes(b)) { const at = i; hold.replaceChildren(wait); esv(b, c).then(t => { if (at === i) hold.replaceChildren(t); }, () => { if (at === i) web(); }); } else web();
-    prev.disabled = !i;
-    next.textContent = i < list.length - 1 ? '다음 장' : '다 읽었습니다';
-  };
-  const gone = () => { removeEventListener('popstate', gone); box.close(); box.remove(); };
-  shut.onclick = () => history.back();
-  box.oncancel = e => { e.preventDefault(); history.back(); };
-  prev.onclick = () => { i--; show(); };
-  next.onclick = () => { if (i < list.length - 1) { i++; show(); } else { shut.onclick(); if ($('#dayBody .solid').getAttribute('aria-pressed') !== 'true') $('#dayBody .solid').click(); } };
-  bar.append(shut, title); foot.append(prev, next); box.append(bar, hold, foot);
-  document.body.append(box); show();
-  history.pushState({ page: 1 }, ''); addEventListener('popstate', gone);
-  box.showModal();
 }
 $('#back').onclick = () => { location.hash = ''; };
 addEventListener('hashchange', showDay);

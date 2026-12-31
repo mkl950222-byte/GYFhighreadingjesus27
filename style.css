@@ -73,12 +73,6 @@ header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-
 .tabs button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--navy); }
 #dayBody { padding-top: 8px; padding-bottom: 48px; }
 #dayBody h2 { font-size: 20px; margin: 26px 0 10px; }
-#dayBody .ver { display: flex; gap: 8px; margin: 14px 0 10px; }
-.ver button { flex: 1 1 auto; padding: 0 5px; white-space: nowrap; height: 40px; border: 1px solid #aeb7c2; border-radius: 4px; font-size: 15px; }
-.ver button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
-.go { display: flex; justify-content: space-between; align-items: center; min-height: 54px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 17px; text-decoration: none; }
-.go::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid var(--navy); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.go + .src { margin-top: 14px; }
 #dayBody .p { font-size: 17.5px; line-height: 1.9; }
 #dayBody .src { font-size: 13px; color: var(--sub); margin: 28px 0; }
 #dayBody .solid { margin-top: 28px; }
@@ -162,15 +156,6 @@ dialog input:focus-visible { outline: 0; }
 .cheer { position: fixed; z-index: 9; left: 18px; right: 18px; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; padding: 14px 18px 16px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 16px; line-height: 1.55; pointer-events: none; box-shadow: 0 6px 24px rgb(20 28 38 / .22); }
 .cheer b { display: block; font-size: 19px; }
 dialog p.small { font-size: 14px; color: var(--sub); }
-.page, dialog.page { width: 100%; max-width: 760px; height: 100%; max-height: none; padding: env(safe-area-inset-top) 0 0; border-radius: 0; margin: 0 auto; }
-.page[open] { display: flex; flex-direction: column; }
-.page .bar { width: 100%; flex: none; border-bottom: 1px solid var(--line); }
-.hold { flex: 1; position: relative; min-height: 0; }
-.hold iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.turn { flex: none; display: flex; gap: 10px; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-.turn button { flex: 1; height: 48px; border-radius: 4px; border: 1.5px solid var(--navy); color: var(--navy); font-weight: 700; }
-.turn button + button { background: var(--navy); color: #fff; }
-.turn button:disabled { opacity: .35; }
 
 /* 기기별 화면 */
 html { overscroll-behavior-y: none; }
@@ -180,10 +165,10 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 @media (max-width: 345px) { .day.today small::after { content: ''; } .day.today small { text-decoration: underline; text-underline-offset: 3px; } }
 /* 마우스를 쓰는 컴퓨터 */
 @media (hover: hover) and (pointer: fine) {
-  .day .t:not(:disabled):hover strong, #word:not(:disabled):hover, .go:hover { color: var(--navy); text-decoration-color: var(--navy); }
+  .day .t:not(:disabled):hover strong, #word:not(:disabled):hover { color: var(--navy); text-decoration-color: var(--navy); }
   .c:hover .o { box-shadow: 0 0 0 4px var(--tint); }
-  .solid:hover, #did:not([aria-pressed=true]):hover, .turn button + button:hover { background: #1b3048; }
-  .pick button:not([aria-pressed=true]):hover, .ver button:not([aria-pressed=true]):hover { border-color: var(--navy); background: var(--tint); }
+  .solid:hover, #did:not([aria-pressed=true]):hover { background: #1b3048; }
+  .pick button:not([aria-pressed=true]):hover { border-color: var(--navy); background: var(--tint); }
   .plain:hover, .months button:hover, .tabs button:hover { color: var(--ink); }
   tbody tr:not(.room):hover td, tbody tr:not(.room):hover th { background: #f6f9fc; }
 }
@@ -210,32 +195,14 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
   .cheer { left: auto; right: 32px; bottom: 32px; width: 380px; }
   .scroll { margin: 0; }
   .wide table { width: 100%; }
-  dialog:not(.page) { width: 400px; padding: 30px; }
+  dialog { width: 400px; padding: 30px; }
   dialog.how { width: 520px; }
 }
-@media (min-width: 700px) { .page { height: calc(100% - 48px); margin: auto; border-radius: 8px; } }
 @media (min-width: 1000px) and (max-height: 860px) { .gate { padding-top: 20px; padding-bottom: 20px; } .gate .head { margin-bottom: 18px; } .gate .say { min-height: 28px; } .gate label, .gate .pick { margin-bottom: 12px; } .gate .secret button { bottom: 12px; } }
 #app.wide { max-width: none; }
 @media (min-width: 700px) { .wide .tabs { max-width: 1080px; } }
-#dayBody h3, .yv h3 { font-size: 15px; color: var(--navy); margin: 22px 0 8px; }
+#dayBody h3 { font-size: 15px; color: var(--navy); margin: 22px 0 8px; }
 #dayBody .v { font-size: 18px; line-height: 1.85; padding-left: 28px; position: relative; margin-bottom: 4px; }
 #dayBody .v b { position: absolute; left: 0; top: .35em; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--sub); }
 #dayBody .wide-no { padding-left: 0; }
 #dayBody .wide-no b { position: static; margin-right: 8px; }
-.yv { font-size: 18px; line-height: 1.85; }
-.yv > div, .yv > div > div { margin-bottom: 8px; }
-.yv-vlbl { font-size: 12px; color: var(--sub); margin: 0 6px 0 2px; vertical-align: .3em; }
-.yv-h { font-size: 15px; font-weight: 700; color: var(--navy); margin: 22px 0 8px; }
-.yv-n { display: none; }
-.page .text { height: 100%; overflow: auto; padding: 20px 18px 32px; box-sizing: border-box; overscroll-behavior: contain; }
-.yv .verse-num, .yv .chapter-num { font-size: 12px; font-weight: 400; color: var(--sub); margin: 0 4px 0 2px; vertical-align: .3em; }
-.yv > div { margin-bottom: 12px; }
-.page .src { font-size: 13px; line-height: 1.6; color: var(--sub); }
-.src a { color: var(--navy); }
-.yv [class^="q"] { margin-bottom: 0; padding-left: 16px; }
-.yv .q2, .yv .q3 { padding-left: 32px; }
-.yv .qr { text-align: right; font-size: 15px; color: var(--sub); }
-.yv .b { height: 12px; }
-.yv .d { font-size: 15px; color: var(--sub); }
-.yv .r { font-size: 13px; font-weight: 400; color: var(--sub); margin-top: -4px; }
-.yv .nd { font-variant: small-caps; }
