@@ -6,8 +6,10 @@ let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 let day = TODAY, free = Date.now() < Date.parse('2027-01-11T00:00+09:00');   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
-const resting = () => DAYS.some(x => x.key === day && x.text === '복습');
-const missed = on => { const i = DAYS.findIndex(x => x.key === day); return resting() ? DAYS.slice(0, i).filter(x => x.text !== '복습' && !on.has(x.key)) : []; };
+let tried = '';   // 시험해 보는 동안 눌러 본 복습하는 날. 그날이 된 것처럼 못 읽은 말씀을 보여 줍니다
+const turn = () => free && tried || day;
+const resting = () => DAYS.some(x => x.key === turn() && x.text === '복습');
+const missed = on => { const i = DAYS.findIndex(x => x.key === turn()); return resting() ? DAYS.slice(0, i).filter(x => x.text !== '복습' && !on.has(x.key)) : []; };
 const canOpen = (x, on = marks()) => free || x.key === day || missed(on).includes(x);
 const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
 const store = () => keep.set('me', me);
@@ -112,7 +114,7 @@ function draw() {
     t.append(el('small', '', `${x.key}(${x.wd})`), el('strong', '', x.text));
     b.append(el('span', 'o'));
     if (!now) { b.setAttribute('aria-disabled', true); t.setAttribute('aria-disabled', true); }
-    if (x.text === '복습') t.disabled = true; else if (!now) t.onclick = () => hail(0, CLOSED); else t.onclick = () => { location.hash = x.key.replace('/', '-'); };
+    if (x.text === '복습') { t.disabled = !free; t.onclick = () => { tried = x.key; draw(); $('#missed').scrollIntoView({ block: 'center' }); }; } else if (!now) t.onclick = () => hail(0, CLOSED); else t.onclick = () => { location.hash = x.key.replace('/', '-'); };
     b.onclick = () => {
       if (!now) return hail(0, CLOSED);
       if (x.text !== '복습') { location.hash = x.key.replace('/', '-'); return; }
@@ -186,7 +188,7 @@ function drawToday() {
     t.onclick = () => { location.hash = l.key.replace('/', '-'); };
     cell.append(t); grid.append(cell);
   }
-  $('#missed').replaceChildren(el('h2', '', late.length ? `못 읽은 말씀 ${late.length}일` : '못 읽은 말씀이 없습니다'), el('p', '', late.length ? `복습하는 날에만 열립니다. 읽고 한 구절을 쓰면 그날로 표시됩니다.${late.length > 12 ? ' 앞에서부터 열두 날씩 보입니다.' : ''}` : '그동안의 말씀을 모두 읽었습니다.'), ...(late.length ? [grid] : []));
+  $('#missed').replaceChildren(el('h2', '', late.length ? `못 읽은 말씀 ${late.length}일` : '못 읽은 말씀이 없습니다'), el('p', '', (free && tried ? `${tried.replace('/', '월 ')}일 복습하는 날이 되면 이렇게 보입니다. ` : '') + (late.length ? `복습하는 날에만 열립니다. 읽고 한 구절을 쓰면 그날로 표시됩니다.${late.length > 12 ? ' 앞에서부터 열두 날씩 보입니다.' : ''}` : '그동안의 말씀을 모두 읽었습니다.')), ...(late.length ? [grid] : []));
   const bell = keep.get('bell');
   $('#bell').hidden = !BELL;
   $('#bell').textContent = bell ? `알림 ${bell.at}` : '알림 받기';
