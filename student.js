@@ -3,7 +3,7 @@ let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY, free = false;   // free: 시험해 보는 동안 모든 날짜가 열림
+let day = TODAY, free = Date.now() < Date.parse('2027-01-11T00:00+09:00');   // free: 시험해 보는 동안 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
 const resting = () => DAYS.some(x => x.key === day && x.text === '복습');
