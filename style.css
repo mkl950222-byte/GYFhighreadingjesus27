@@ -206,3 +206,4 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 #dayBody .v b { position: absolute; left: 0; top: .35em; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--sub); }
 #dayBody .wide-no { padding-left: 0; }
 #dayBody .wide-no b { position: static; margin-right: 8px; }
+.how p { margin: 10px 0 0; line-height: 1.6; }
