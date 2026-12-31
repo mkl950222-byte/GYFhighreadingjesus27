@@ -54,33 +54,14 @@ function monthTabs(box, now, pick) {
   box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
 }
 /* 이용 방법 */
-const GUIDE = [
-  ['사이트 소개', '2027년 1월 11일부터 12월 18일까지 고등부가 함께 성경을 한 번 읽습니다. 날마다 읽을 말씀과 해설, 적용이 나오고 읽은 날을 표시할 수 있습니다.'],
-  ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']],
-  ['이용 방법', /staff/.test(location.pathname) ? [
-    '월을 고르면 학생마다 읽은 날이 보입니다. 처음에는 교역자가 허용해야 보입니다.',
-    '가입 현황에서 누가 가입했는지 봅니다.',
-    '학생 이름을 누르면 이름과 반, 비밀번호를 고칠 수 있습니다.',
-    '내 비밀번호는 화면 맨 아래에서 언제든지 바꿉니다.'
-  ] : [
-    '오늘 날짜의 본문을 눌러 말씀을 읽습니다.',
-    '해설과 적용을 읽고 읽었습니다를 누릅니다.',
-    '놓친 날도 읽고 표시하면 연속 일수가 이어집니다.',
-    ...(BELL ? ['알림 받기에서 날마다 알림 받을 시간을 정합니다. 아이폰은 홈 화면에 추가한 아이콘으로 열어야 합니다.'] : []),
-    '비밀번호는 화면 맨 아래에서 언제든지 바꿉니다.'
-  ]]
-];
+const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
-  const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', '리딩지저스');
+  const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', GUIDE[0]);
   top.tabIndex = -1; top.autofocus = true;
   box.append(top);
-  for (const [title, body] of GUIDE) {
-    box.append(el('h3', '', title));
-    if (typeof body === 'string') { box.append(el('p', '', body)); continue; }
-    const list = el('ol');
-    list.append(...body.map(s => el('li', '', s)));
-    box.append(list);
-  }
+  const list = el('ol');
+  list.append(...GUIDE[1].map(s => el('li', '', s)));
+  box.append(list);
   close.type = 'button'; close.onclick = () => box.close();
   box.onclose = () => box.remove();
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;

@@ -207,3 +207,10 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 #dayBody .wide-no { padding-left: 0; }
 #dayBody .wide-no b { position: static; margin-right: 8px; }
 .how p { margin: 10px 0 0; line-height: 1.6; }
+.day.shut .c:not([aria-pressed=true]) { opacity: .4; }
+.day.shut .t strong { color: var(--sub); text-decoration: none; }
+.typing .verse { font-size: 18px; line-height: 1.75; margin: 2px 0 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; color: var(--sub); }
+.typing .verse b { display: inline; font-size: inherit; letter-spacing: inherit; margin: 0; color: var(--navy); }
+.typing p.small { margin-bottom: 6px; }
+.typing textarea { margin-bottom: 8px; }
+@media (max-width: 699px) { dialog.typing { margin-top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; } }

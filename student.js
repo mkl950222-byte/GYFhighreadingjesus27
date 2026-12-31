@@ -2,6 +2,9 @@ const KEY = '수 여호수아 삿 사사기 룻 룻기 스 에스라 느 느헤�
 let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
+/* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
+let day = TODAY;
+const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 const marks = () => { const s = new Set(me.marks); for (const [k, v] of Object.entries(me.wait)) v ? s.add(k) : s.delete(k); return s; };
 const store = () => keep.set('me', me);
 
@@ -95,14 +98,17 @@ function draw() {
       s.append(el('h2', '', x.week), grid);
       box.append(s);
     }
-    const cell = el('div', x.key === TODAY ? 'day today' : 'day'), b = el('button', 'c'), t = el('button', 't');
+    const now = x.key === day, cell = el('div', now ? 'day today' : 'day shut'), b = el('button', 'c'), t = el('button', 't');
     b.type = t.type = 'button';
     b.setAttribute('aria-label', `${x.key} ${x.text} 읽음`);
     b.setAttribute('aria-pressed', on.has(x.key));
     t.append(el('small', '', `${x.key}(${x.wd})`), el('strong', '', x.text));
     b.append(el('span', 'o'));
-    if (x.text === '복습') t.disabled = true; else t.onclick = () => { location.hash = x.key.replace('/', '-'); };
+    if (!now) { b.setAttribute('aria-disabled', true); t.setAttribute('aria-disabled', true); }
+    if (x.text === '복습') t.disabled = true; else if (!now) t.onclick = () => hail(0, CLOSED); else t.onclick = () => { location.hash = x.key.replace('/', '-'); };
     b.onclick = () => {
+      if (!now) return hail(0, CLOSED);
+      if (x.text !== '복습') { location.hash = x.key.replace('/', '-'); return; }
       const v = b.getAttribute('aria-pressed') !== 'true';
       b.setAttribute('aria-pressed', v);
       mark(x.key, v);
@@ -118,6 +124,7 @@ function draw() {
   count();
 }
 function mark(key, v) {
+  if (key !== day) return hail(0, CLOSED);
   me.wait[key] = v ? 1 : 0; store(); count(); later(700);
   const on = marks(), n = streak(on, new Date());
   if (v) hail(n, cheer(n, on.size)); else $('#cheer').hidden = true;
@@ -132,15 +139,17 @@ function hail(n, t) {
 }
 /* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
 function drawToday() {
-  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key);
+  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key), open = !!x && x.key === day;
   $('#run').textContent = n || !x ? `연속 ${n}일` : '오늘부터 1일';
   $('#word').textContent = title;
-  $('#word').disabled = !x || x.text === '복습';
+  $('#word').disabled = !open || x.text === '복습';
   $('#word').onclick = () => { location.hash = x.key.replace('/', '-'); };
-  $('#did').hidden = !x;
-  $('#did').textContent = did ? '읽었습니다' : '읽음 표시';
+  $('#did').hidden = !open;
+  const rest = !!x && x.text === '복습';
+  $('#did').textContent = did ? '읽었습니다' : rest ? '복습 표시' : '말씀 읽기';
+  $('#did').disabled = did && !rest;
   $('#did').setAttribute('aria-pressed', did);
-  $('#did').onclick = () => { mark(x.key, !did); draw(); };
+  $('#did').onclick = () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
   $('#daily').textContent = daily(now);
   const bell = keep.get('bell');
   $('#bell').hidden = !BELL;
@@ -202,6 +211,7 @@ $('#bell').onclick = () => {
 let tab = 'read', listY = 0;
 async function showDay() {
   const x = me && DAYS.find(d => d.key === location.hash.slice(1).replace('-', '/') && d.text !== '복습');
+  if (x && x.key !== day) { history.replaceState(null, '', location.pathname); showDay(); return hail(0, CLOSED); }
   const was = !$('#day').hidden;
   if (x && !was) listY = scrollY;
   $('#day').hidden = !x;
@@ -248,22 +258,47 @@ function fill(x, data) {
     b.onclick = () => { tab = b.dataset.v; fill(x, data); scrollTo(0, 0); };
   }
   box.replaceChildren();
-  if (tab === 'read') {
-    const text = el('div'), draw = () => {
-      text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.'));
-      nkr(x.key.replace('/', '-')).then(r => text.replaceChildren(...verses(r)), () => {
-        const again = el('button', 'plain', '다시 불러오기');
-        again.type = 'button'; again.onclick = draw;
-        text.replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'), again);
-      });
-    };
-    box.append(text); draw();
-  } else box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a));
-  const paint = () => { const on = marks().has(x.key); done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '읽었습니다'; };
+  if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); return; }
+  const text = el('div'), draw = () => {
+    text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.')); done.hidden = true;
+    nkr(x.key.replace('/', '-')).then(r => { text.replaceChildren(...verses(r)); done.hidden = false; done.onclick = () => typing(x.key, r, paint); }, () => {
+      const again = el('button', 'plain', '다시 불러오기');
+      again.type = 'button'; again.onclick = draw;
+      text.replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'), again);
+    });
+  };
+  const paint = () => { const on = marks().has(x.key); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
   done.type = 'button';
-  done.onclick = () => { mark(x.key, !marks().has(x.key)); paint(); };
-  paint();
-  box.append(done);
+  paint(); box.append(text, done); draw();
+}
+/* 끝까지 읽은 뒤 그날 본문에서 고른 한 구절을 직접 써야 읽은 날로 인정합니다. 띄어쓰기와 문장 부호는 보지 않습니다 */
+const bare = t => t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '');
+function pickVerse(list) {
+  const all = list.flatMap(([b, c, rows]) => rows.filter(r => /^\d+$/.test(r[0]) && !/[()[\]]/.test(r[1])).map(r => ({ at: `${chapter(b, c)} ${r[0]}절`, t: r[1] })));
+  const fit = all.filter(v => { const n = bare(v.t).length; return n >= 15 && n <= 45; }), from = fit.length ? fit : all;
+  return from[Math.floor(Math.random() * from.length)];
+}
+function typing(key, list, then) {
+  const v = pickVerse(list), goal = bare(v.t), box = el('dialog', 'typing'), verse = el('p', 'verse'), say = el('p', 'bad'), input = el('textarea'), send = el('button', 'solid', '확인'), close = el('button', 'plain', '닫기');
+  const right = () => { const t = bare(input.value); let n = 0; while (n < goal.length && t[n] === goal[n]) n++; return n; };
+  const paint = () => {
+    let left = right(), i = 0;
+    while (i < v.t.length && left) if (bare(v.t[i++])) left--;
+    verse.replaceChildren(el('b', '', v.t.slice(0, i)), v.t.slice(i));
+  };
+  input.rows = 4; input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('autocorrect', 'off'); input.setAttribute('aria-label', `${v.at} 말씀 쓰기`);
+  input.placeholder = '위 말씀을 그대로 써 주세요.';
+  input.onpaste = input.ondrop = e => { e.preventDefault(); say.textContent = '붙여 넣지 말고 직접 써 주세요.'; };
+  input.oninput = () => { say.textContent = ''; paint(); };
+  verse.oncopy = verse.oncontextmenu = e => e.preventDefault();
+  say.setAttribute('role', 'status'); send.type = close.type = 'button';
+  send.onclick = () => {
+    if (bare(input.value) !== goal) { say.textContent = right() === goal.length ? '말씀 뒤에 더 적은 글자가 있습니다.' : '아직 다른 글자가 있습니다. 색이 바뀌지 않은 곳부터 다시 써 주세요.'; input.focus(); return; }
+    box.close(); mark(key, true); then();
+  };
+  close.onclick = () => box.close(); box.onclose = () => box.remove();
+  box.append(el('h2', '', '오늘 말씀 한 구절 쓰기'), el('p', 'small', v.at), verse, input, say, send, close);
+  paint(); document.body.append(box); box.showModal(); input.focus();
 }
 $('#back').onclick = () => { location.hash = ''; };
 addEventListener('hashchange', showDay);
@@ -288,10 +323,12 @@ async function sync() {
     if (r.error === 'auth') { me = null; store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
     me.marks = r.marks;
+    const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)), turned = !!r.day && r.day !== day;
+    if (turned) day = r.day;
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
     for (const k in set) if (me.wait[k] === set[k]) delete me.wait[k];
-    store(); tries = 0; note('');
-    if (!any && $('#day').hidden) draw();
+    store(); tries = 0; note(lost ? '날짜가 지나 저장되지 않은 표시가 있습니다. 말씀은 그날에만 표시할 수 있습니다.' : '');
+    if (turned && !$('#day').hidden) showDay(); else if ((!any || lost || turned) && $('#day').hidden) draw();
   } catch {
     if (me !== who) return;
     if (any) note('아직 저장되지 않았습니다. 인터넷에 연결되면 저장됩니다.');
