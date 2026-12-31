@@ -229,3 +229,4 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 dialog.refs h3 { font-size: 15px; margin: 18px 0 4px; }
 dialog.refs p { font-size: 14px; line-height: 1.6; color: var(--sub); margin: 0; }
 dialog.refs .solid { margin-top: 26px; }
+dialog .secret button { bottom: 0; }
