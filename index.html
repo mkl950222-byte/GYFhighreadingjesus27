@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=dd4f703c">
+<link rel="stylesheet" href="style.css?v=080c7e35">
 </head>
 <body>
 <form class="gate" id="gate" hidden>
@@ -46,6 +46,11 @@
     <nav class="months" id="months" aria-label="월"></nav>
   </header>
   <main>
+    <section class="now-box" aria-label="오늘">
+      <div class="run"><b id="run"></b><button type="button" id="bell">알림</button></div>
+      <div class="word"><button type="button" id="word"></button><button type="button" id="did"></button></div>
+      <p id="daily"></p>
+    </section>
     <div class="sum"><b id="month"></b><span id="year"></span></div>
     <div id="weeks"></div>
     <p class="key" id="key"></p>
@@ -59,6 +64,7 @@
   </header>
   <main id="dayBody"></main>
 </div>
+<p class="cheer" id="cheer" role="status" hidden></p>
 <p class="note" id="note" role="status" hidden></p>
 
 <dialog id="out">
@@ -68,8 +74,9 @@
   <button type="button" class="plain" id="stay">닫기</button>
 </dialog>
 
-<script src="config.js?v=dd4f703c"></script>
-<script src="plan.js?v=dd4f703c"></script>
-<script src="student.js?v=dd4f703c"></script>
+<script src="config.js?v=080c7e35"></script>
+<script src="days.js?v=080c7e35"></script>
+<script src="plan.js?v=080c7e35"></script>
+<script src="student.js?v=080c7e35"></script>
 </body>
 </html>

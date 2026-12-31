@@ -117,7 +117,86 @@ function draw() {
   }
   count();
 }
-function mark(key, v) { me.wait[key] = v ? 1 : 0; store(); count(); later(700); }
+function mark(key, v) {
+  me.wait[key] = v ? 1 : 0; store(); count(); later(700);
+  const on = marks(), n = streak(on, new Date());
+  if (v) hail(n, cheer(n, on.size)); else $('#cheer').hidden = true;
+}
+/* 읽었다고 표시할 때마다 응원 한마디 */
+let hailing = 0;
+function hail(n, t) {
+  const box = $('#cheer');
+  box.replaceChildren(...(n ? [el('b', '', `연속 ${n}일`)] : []), t);
+  box.hidden = false; clearTimeout(hailing);
+  hailing = setTimeout(() => { box.hidden = true; }, 5000);
+}
+/* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
+function drawToday() {
+  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key);
+  $('#run').textContent = n || !x ? `연속 ${n}일` : '오늘부터 1일';
+  $('#word').textContent = title;
+  $('#word').disabled = !x || x.text === '복습';
+  $('#word').onclick = () => { location.hash = x.key.replace('/', '-'); };
+  $('#did').hidden = !x;
+  $('#did').textContent = did ? '읽었습니다' : '읽음 표시';
+  $('#did').setAttribute('aria-pressed', did);
+  $('#did').onclick = () => { mark(x.key, !did); draw(); };
+  $('#daily').textContent = daily(now);
+  const bell = keep.get('bell');
+  $('#bell').hidden = !BELL;
+  $('#bell').textContent = bell ? `알림 ${bell.at}` : '알림 받기';
+  if (navigator.setAppBadge) (x && !did ? navigator.setAppBadge(1) : navigator.clearAppBadge()).catch(() => {});
+  if (window.caches) caches.open('mine').then(b => b.put('marks', new Response(JSON.stringify([...on])))).catch(() => {});
+}
+/* 읽기 알림: 정한 시간에 휴대폰으로 알려 줍니다 */
+const clock = at => { const [h, m] = at.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; };
+async function bellOff() {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    const r = await api({ do: 'bell', token: me.token, at: '', to: sub.endpoint });
+    if (r.error && r.error !== 'auth') throw new Error(r.error);
+    await sub.unsubscribe();
+  }
+  keep.set('bell', null);
+}
+$('#bell').onclick = () => {
+  const box = el('dialog'), say = el('p', 'bad'), close = el('button', 'plain', '닫기'), old = keep.get('bell');
+  close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
+  say.setAttribute('role', 'status');
+  box.append(el('h2', '', '읽기 알림'));
+  if (!('PushManager' in window) || !('Notification' in window)) {
+    const kakao = /KAKAOTALK/i.test(navigator.userAgent), apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    box.append(el('p', '', kakao ? `카카오톡 안에서는 알림을 받을 수 없습니다. 메뉴에서 다른 브라우저로 열기를 눌러 ${apple ? 'Safari' : 'Chrome'}로 열어 주세요.` : apple ? '아이폰은 홈 화면에 추가한 뒤 그 아이콘으로 열면 알림을 켤 수 있습니다. Safari에서 공유 버튼을 누르고 홈 화면에 추가를 골라 주세요.' : '이 브라우저에서는 알림을 받을 수 없습니다. Chrome으로 열어 주세요.'), close);
+    document.body.append(box); box.showModal(); return;
+  }
+  const label = el('label', '', '알림 받을 시간'), at = el('input'), send = el('button', 'solid', old ? '시간 바꾸기' : '알림 켜기'), off = el('button', 'plain', '알림 끄기');
+  at.type = 'time'; at.value = old ? old.at : '07:00'; label.append(at);
+  send.type = off.type = 'button';
+  box.append(label, el('p', 'small', '날마다 이 시간에 오늘 말씀과 격려 메시지를 보냅니다. 시간과 이 휴대폰의 알림 주소만 저장하고, 끄면 지웁니다.'), say, send, ...(old ? [off] : []), close);
+  const end = t => { box.replaceChildren(el('h2', '', '읽기 알림'), el('p', '', t), close); drawToday(); };
+  const fail = t => { say.textContent = t; send.disabled = off.disabled = false; };
+  at.oninput = () => { say.textContent = ''; };
+  send.onclick = async () => {
+    if (!at.value) return fail('시간을 골라 주세요.');
+    send.disabled = off.disabled = true; say.textContent = '';
+    try {
+      if (await Notification.requestPermission() !== 'granted') return fail('휴대폰에서 알림이 막혀 있습니다. 설정에서 리딩지저스의 알림을 허용한 뒤 다시 눌러 주세요.');
+      const reg = await navigator.serviceWorker.ready, { key } = await api({ do: 'bellkey' });
+      const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      const r = await api({ do: 'bell', token: me.token, at: at.value, to: sub.endpoint });
+      if (!r.ok) return fail(r.error === 'auth' ? '나갔다가 다시 들어온 뒤 켜 주세요.' : r.error === 'to' ? '이 브라우저에서는 알림을 받을 수 없습니다. Chrome이나 Safari로 열어 주세요.' : '알림을 켜지 못했습니다. 잠시 뒤 다시 해 주세요.');
+      keep.set('bell', { at: at.value });
+      reg.showNotification('알림을 켰습니다', { body: `날마다 ${clock(at.value)}에 알려 드리겠습니다.`, icon: 'icon-192.png', tag: 'today', lang: 'ko' }).catch(() => {});
+      end(`날마다 ${clock(at.value)}에 알려 드리겠습니다.`);
+    } catch { fail('알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'); }
+  };
+  off.onclick = async () => {
+    send.disabled = off.disabled = true;
+    try { await bellOff(); end('알림을 껐습니다.'); } catch { fail('알림을 끄지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'); }
+  };
+  document.body.append(box); box.showModal();
+};
 
 /* 하루 화면: 본문, 해설과 적용 */
 let tab = 'read', listY = 0;
@@ -185,6 +264,7 @@ addEventListener('hashchange', showDay);
 function count() {
   const on = marks(), list = DAYS.filter(x => x.m === month);
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
+  drawToday();
   $('#year').textContent = `전체 ${on.size} / ${DAYS.length}일`;
 }
 
@@ -227,8 +307,14 @@ $('#leave').onclick = async () => {
     await sync();
     if (me && Object.keys(me.wait).length) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
+  if (keep.get('bell')) try { await bellOff(); } catch { $('#out').close(); note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  if (window.caches) caches.delete('mine');
+  if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+  $('#cheer').hidden = true;
   me = null; store(); $('#out').close(); $('#name').value = ''; note(''); open();
 };
 
+/* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
+if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();
 sync();
