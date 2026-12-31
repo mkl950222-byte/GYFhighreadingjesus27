@@ -192,4 +192,12 @@ function quitting(about, then) {
 }
 /* 앱을 켜 둔 채 날이 바뀌면 오늘 날짜로 다시 엽니다 */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && new Date().toDateString() !== NOW.toDateString()) location.reload(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (parent === window && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('ask');
+  /* 새 판이 있으면 바꿉니다. 말씀을 읽거나 무엇을 적는 중이면 건드리지 않습니다 */
+  navigator.serviceWorker.onmessage = e => {
+    const using = document.querySelector('dialog[open], #day:not([hidden]), #reader.on') || [...document.querySelectorAll('.gate input:not([type=checkbox])')].some(i => i.value);
+    if (e.data === 'new' && parent === window && !using) location.reload();
+  };
+}

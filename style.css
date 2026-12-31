@@ -254,3 +254,34 @@ dialog.films a { color: var(--navy); font-weight: 700; margin-left: 6px; white-s
 @media (max-width: 420px) { #views, #staffPages { gap: 0 10px; padding-left: 14px; padding-right: 14px; font-size: 14.5px; letter-spacing: -.03em; } }
 @media (max-width: 345px) { #views, #staffPages { gap: 0 7px; padding-left: 10px; padding-right: 10px; font-size: 13px; letter-spacing: -.05em; } }
 @media (min-width: 1000px) { .own { padding: 0 0 40px; } }
+#reader { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: var(--paper); visibility: hidden; }
+#reader.on { visibility: visible; }
+html.under { overflow: hidden; }
+/* 책장 */
+.booked #dayBody { max-width: 1180px; padding-bottom: 0; }
+.booked .bibles { max-width: 460px; margin: 10px 0; }
+.book { position: relative; perspective: 2400px; border: 1px solid var(--line); border-radius: 6px; background: #fdfcf9; box-shadow: 0 6px 22px rgb(20 28 38 / .10); touch-action: pinch-zoom; -webkit-user-select: none; user-select: none; }
+.book .page { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; background: #fdfcf9; contain: strict; }
+.book .left { left: 0; border-radius: 6px 0 0 6px; }
+.book .right { right: 0; border-radius: 0 6px 6px 0; }
+.book .leaf { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; pointer-events: none; }
+.book .leaf .page { width: 100%; left: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.book .back { transform: rotateY(180deg); }
+.book .leaf.go { transition: transform var(--ms) cubic-bezier(.3, .1, .25, 1); }
+.book .leaf.go i { transition: opacity var(--ms) linear; }
+.book .flow { position: absolute; top: 24px; bottom: 22px; left: clamp(22px, 3.4vw, 44px); right: clamp(22px, 3.4vw, 44px); column-fill: auto; column-count: 1; column-gap: calc(2 * clamp(22px, 3.4vw, 44px)); will-change: transform; }
+.book .page > i { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgb(20 28 38 / .30), rgb(20 28 38 / .06) 60%, rgb(20 28 38 / .14)); }
+.book .left::after, .book .right::after, .book .leaf .page::after { content: ''; position: absolute; top: 0; bottom: 0; width: 34px; pointer-events: none; }
+.book .left::after, .book .back::after { right: 0; background: linear-gradient(270deg, rgb(20 28 38 / .13), transparent); }
+.book .right::after, .book .front::after { left: 0; background: linear-gradient(90deg, rgb(20 28 38 / .13), transparent); }
+#dayBody .book h2:first-child { margin-top: 0; }
+.book h2, .book h3 { break-after: avoid; }
+.book .v { orphans: 2; widows: 2; }
+.turn { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; }
+.turn .plain { height: 48px; font-size: 15px; font-weight: 700; color: var(--navy); }
+.turn .plain:first-child { justify-self: start; }
+.turn .plain:first-child:disabled { visibility: hidden; }
+.turn span { font-size: 14px; color: var(--sub); }
+.turn .plain:nth-child(3) { justify-self: end; }
+#dayBody .turn .solid { grid-column: 3; justify-self: end; width: auto; height: 46px; margin: 0; padding: 0 18px; font-size: 15px; }
+.booked { overflow: hidden; overflow: clip; height: 100vh; height: 100dvh; }

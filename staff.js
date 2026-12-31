@@ -9,8 +9,25 @@ function open() {
   $('#app').hidden = !me;
   if (me) $('#me').textContent = me.who; else location.replace('./');
 }
-function leave() { me = null; people = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
-$('#toRead').onclick = () => shut ? note('교역자가 확인하면 읽을 수 있습니다.') : location.href = './?read';
+function leave() { me = null; people = null; if (frame) frame.remove(); frame = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
+/* 성경 읽기는 이 화면 안에 미리 열어 두고, 누르면 바로 보여 줍니다 */
+let frame = null;
+function ready(day) {
+  if (frame || !me || shut) return;
+  frame = el('iframe'); frame.id = 'reader'; frame.title = '성경 읽기'; frame.allow = 'fullscreen; encrypted-media; picture-in-picture';
+  frame.src = './?read' + (day ? '#' + day : ''); document.body.append(frame);
+}
+function read(day) {
+  if (shut) return note('교역자가 확인하면 읽을 수 있습니다.');
+  ready(day); note(''); frame.classList.add('on'); document.documentElement.classList.add('under');
+  history.replaceState(null, '', '#read'); frame.focus();
+}
+function showTab(v) {
+  if (frame) frame.classList.remove('on');
+  document.documentElement.classList.remove('under');
+  view = v; history.replaceState(null, '', v === 'read' ? location.pathname : '#' + v); draw(); scrollTo(0, 0); load();
+}
+$('#toRead').onclick = () => read();
 /* 성경 읽기에서 표시하고 바로 넘어온 것을 마저 저장합니다 */
 async function flush() {
   const m = own(me), set = { ...m.wait };
@@ -25,8 +42,9 @@ async function flush() {
 
 /* 지난번에 본 기록을 먼저 보여 주고, 새 기록은 뒤에서 받아 바꿉니다. 나가면 이 기기에서 지웁니다 */
 let data = null, seq = 0;
+const made = new Map();   // 한 번 그린 표는 두었다가 다시 씁니다
 function put(r) {
-  data = r;
+  data = r; made.clear();
   $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
   best(r.top || []); team = r.staff; chief = r.all;
   people = r.people.map(p => ({ ...p, on: new Set(p.marks) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -53,7 +71,7 @@ async function load() {
     if (me !== who || mine !== seq) return;
     if (r.error === 'auth') return leave();
     if (r.error === 'pending') {
-      shut = true; people = null; keep.set('seen', null); draw(); note('');
+      shut = true; people = null; if (frame) { frame.remove(); frame = null; document.documentElement.classList.remove('under'); if (location.hash === '#read') history.replaceState(null, '', location.pathname); } keep.set('seen', null); draw(); note('');
       return $('#box').replaceChildren(el('p', 'empty', '교역자가 확인하면 기록이 보입니다.'));
     }
     if (r.error) throw new Error(r.error);
@@ -88,8 +106,9 @@ function best(top) {
 }
 
 /* 읽기 기록과 가입 현황 */
-for (const b of document.querySelectorAll('#views [data-v]')) b.onclick = () => { view = b.dataset.v; history.replaceState(null, '', view === 'read' ? location.pathname : '#' + view); draw(); scrollTo(0, 0); };
+for (const b of document.querySelectorAll('#views [data-v]')) b.onclick = () => showTab(b.dataset.v);
 function joined() {
+  if (made.has('join')) return $('#box').replaceChildren(made.get('join'));
   const out = [], line = (name, state, act) => {
     const row = el('li'), b = el(act ? 'button' : 'span', 'who', name);
     if (act) { b.type = 'button'; b.onclick = act; }
@@ -103,7 +122,7 @@ function joined() {
   }
   if (team.length) part(`교역자와 선생님 ${team.filter(p => p.state === '허용').length} / ${team.length}명`, team.map(p => line(p.who, p.state === '대기' ? '허용 기다림' : p.at ? p.at + ' 가입' : '아직')));
   const box = el('div', 'joined');
-  box.append(...out);
+  box.append(...out); made.set('join', box);
   $('#box').replaceChildren(box);
 }
 
@@ -148,6 +167,7 @@ function draw() {
   $('#people').textContent = people ? `${people.length}명` : '';
   if (!people) return;
   if (!people.length) return $('#box').replaceChildren(el('p', 'empty', '아직 들어온 학생이 없습니다.'));
+  if (made.has(month)) return $('#box').replaceChildren(made.get(month));
   const cls = x => [x.wd === '월' ? 'mon' : '', x.key === TODAY ? 'now' : ''].join(' ').trim();
   const table = el('table'), h = el('tr'), body = el('tbody'), thead = el('thead');
   h.append(el('th', '', '이름'), el('th', '', '이달'), el('th', '', '전체'));
@@ -174,6 +194,7 @@ function draw() {
     }
   }
   table.append(thead, body);
+  made.set(month, table);
   $('#box').replaceChildren(table);
 }
 
@@ -221,3 +242,4 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 open();
 if (me && keep.get('seen')) put(keep.get('seen'));
 load();
+if (me && /^#read/.test(location.hash)) read(location.hash.split('/')[1]); else setTimeout(() => (window.requestIdleCallback || setTimeout)(() => ready()), 700);

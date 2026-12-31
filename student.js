@@ -4,6 +4,8 @@ let me = keep.get('me');               // { token, name, marks: [], wait: {} }
 let staff = keep.get('staff');
 const reading = /[?&](read|open=)/.test(location.search) || location.hash.length > 1;
 if (staff) me = own(staff);
+/* 교역자와 선생님 화면 안에 미리 열어 두어, 탭을 누르면 기다리지 않고 바뀝니다 */
+const host = parent !== window && parent.showTab ? parent : null;
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
@@ -86,7 +88,7 @@ $('#gate').onsubmit = async e => {
 
 /* 월별 화면 */
 function open() {
-  if (staff && !reading) return location.replace('staff.html');
+  if (staff && !host) return location.replace('staff.html' + (reading ? '#read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : /open=today/.test(location.search) ? '/' + TODAY.replace('/', '-') : '') : ''));
   $('#gate').hidden = !!me;
   $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff;
   $('#app').hidden = !me;
@@ -257,20 +259,24 @@ async function showDay() {
   month = x.m;
   tab = 'read';
   $('#dayTitle').textContent = `${x.key}(${x.wd}) ${x.text}`;
-  $('#dayBody').replaceChildren(el('p', 'empty', '불러오고 있습니다.'));
+  $('#dayBody').replaceChildren(); page = null;
+  const slow = setTimeout(() => $('#dayBody').replaceChildren(el('p', 'empty', '불러오고 있습니다.')), 200);
   for (const v of picks) nkr(x.key.replace('/', '-'), v).catch(() => {});
   scrollTo(0, 0);
   try {
-    const r = await fetch(`day/${x.key.replace('/', '-')}.json`);
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
+    const data = await notes(x.key.replace('/', '-'));
+    clearTimeout(slow);
     if (location.hash.slice(1) === x.key.replace('/', '-')) fill(x, data);
-  } catch { $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
+  } catch { clearTimeout(slow); $('#dayBody').replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.')); }
 }
 /* 네 가지 성경. 잠긴 본문을 받아 로그인한 사람의 열쇠로 엽니다 */
 let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
 if (!picks.length) picks = ['nkr'];
-const texts = new Map();
+const texts = new Map(), said = new Map();
+function notes(day) {
+  if (!said.has(day)) { const job = fetch(`day/${day}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); said.set(day, job); job.catch(() => said.delete(day)); }
+  return said.get(day);
+}
 function nkr(day, v = 'nkr') {
   const k = v + day;
   if (!texts.has(k)) { const job = unlock(day, v); texts.set(k, job); job.catch(() => texts.delete(k)); }
@@ -329,7 +335,7 @@ function fill(x, data) {
     b.setAttribute('aria-pressed', b.dataset.v === tab);
     b.onclick = () => { tab = b.dataset.v; fill(x, data); scrollTo(0, 0); };
   }
-  box.replaceChildren();
+  box.replaceChildren(); page = null; $('#day').classList.remove('booked');
   if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); return; }
   const text = el('div', 'text'), bar = el('div', 'bibles'), day = x.key.replace('/', '-');
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '성경 고르기');
@@ -337,15 +343,19 @@ function fill(x, data) {
   const draw = async () => {
     const now = ++turn, on = picks.slice();
     for (const b of bar.children) b.setAttribute('aria-pressed', on.includes(b.dataset.v));
-    text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.')); done.hidden = true;
+    const slow = setTimeout(() => { text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.')); done.hidden = true; }, 200);
     try {
       const lists = [];
       for (const [i, job] of on.map(v => nkr(day, v)).map(j => j.then(r => [r], e => [null, e])).entries()) { const [r, e] = await job; if (e) throw e; lists[i] = r; }
+      clearTimeout(slow);
       if (now !== turn) return;
-      text.replaceChildren(...(on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0])));
-      done.hidden = false; done.onclick = () => typing(x.key, lists[0], paint);
+      const nodes = on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0]);
+      page = at => lay(box, text, done, nodes, at);
+      page(0); done.onclick = () => typing(x.key, lists[0], paint);
     } catch {
+      clearTimeout(slow);
       if (now !== turn) return;
+      page = null; $('#day').classList.remove('booked');
       const again = el('button', 'plain', '다시 불러오기');
       again.type = 'button'; again.onclick = draw;
       text.replaceChildren(el('p', 'empty', '본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'), again);
@@ -365,6 +375,102 @@ function fill(x, data) {
   done.type = 'button';
   paint(); box.append(bar, text, done); draw();
 }
+/* 태블릿과 펼친 폴드에서는 두 쪽을 나란히 놓고 책장처럼 넘깁니다. 휴대폰과 컴퓨터는 아래로 읽습니다 */
+const wide = matchMedia('(min-width: 600px) and (min-height: 480px) and (pointer: coarse)');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let page = null, spot = 0, shape = '';
+function lay(box, text, done, nodes, at) {
+  const on = wide.matches;
+  $('#day').classList.toggle('booked', on);
+  shape = `${on} ${innerWidth} ${on ? innerHeight : ''}`;
+  if (!on) { text.replaceChildren(...nodes); if (done.parentNode !== box) box.append(done); done.hidden = false; return; }
+  spot = 0;
+  scrollTo(0, 0);
+  const book = el('div', 'book'), leaf = el('div', 'leaf'), bar = el('div', 'turn'), back = el('button', 'plain', '이전 쪽'), next = el('button', 'plain', '다음 쪽'), no = el('span');
+  const sheet = side => {
+    const p = el('div', 'page ' + side), flow = el('div', 'flow'), shade = el('i');
+    flow.append(...(side === 'left' ? nodes : nodes.map(n => n.cloneNode(true))));
+    if (side !== 'left' && side !== 'right') p.setAttribute('aria-hidden', true);
+    p.append(flow, shade);
+    return { p, flow, shade };
+  };
+  const L = sheet('left'), R = sheet('right'), F = sheet('front'), B = sheet('back');
+  leaf.append(F.p, B.p); book.append(L.p, R.p, leaf); bar.append(back, no, next);
+  back.type = next.type = 'button';
+  text.replaceChildren(book, bar); bar.append(done);
+  const top = book.getBoundingClientRect().top + scrollY, w = book.clientWidth / 2;
+  book.style.height = Math.max(320, innerHeight - top - 76) + 'px';
+  const inner = L.flow.clientWidth, count = Math.max(1, Math.round((L.flow.scrollWidth + w - inner) / w)), last = Math.floor((count - 1) / 2);
+  let k = Math.min(last, Math.round(at * last)), way = 0, t = 0, timer = 0;
+  const put = (s, n) => { s.flow.style.transform = `translate3d(${-n * w}px,0,0)`; s.flow.style.visibility = n >= 0 && n < count ? '' : 'hidden'; };
+  const bend = v => {
+    t = v;
+    leaf.style.transform = `rotateY(${-180 * (way > 0 ? v : 1 - v)}deg)`;
+    const open = way > 0 ? v : 1 - v;
+    F.shade.style.opacity = open; B.shade.style.opacity = 1 - open;
+    R.shade.style.opacity = Math.max(0, 1 - 2 * open) * .7; L.shade.style.opacity = Math.max(0, 2 * open - 1) * .7;
+  };
+  const rest = () => {
+    clearTimeout(timer); way = 0; leaf.classList.remove('go'); leaf.style.visibility = 'hidden';
+    put(L, 2 * k); put(R, 2 * k + 1); L.shade.style.opacity = R.shade.style.opacity = 0;
+    spot = last ? k / last : 0;
+    no.textContent = `${2 * k + 1}${2 * k + 1 < count ? `, ${2 * k + 2}` : ''} / ${count}쪽`;
+    back.disabled = !k; next.hidden = k === last; done.hidden = k !== last;
+  };
+  const start = d => {
+    if (way) finish();
+    if (k + d < 0 || k + d > last) return false;
+    way = d; leaf.classList.remove('go');
+    const a = d > 0 ? k : k - 1;   // 넘어가는 장의 앞면은 a의 오른쪽, 뒷면은 그다음 왼쪽
+    put(F, 2 * a + 1); put(B, 2 * a + 2);
+    if (d > 0) put(R, 2 * k + 3); else put(L, 2 * k - 2);
+    bend(0); leaf.style.visibility = 'visible';
+    return true;
+  };
+  let going = false;
+  const finish = () => { if (going) k += way; going = false; rest(); };
+  const settle = ok => {
+    going = ok;
+    if (still.matches) return finish();
+    leaf.getBoundingClientRect(); leaf.classList.add('go');
+    const ms = Math.round(160 + 300 * (ok ? 1 - t : t));
+    book.style.setProperty('--ms', ms + 'ms');
+    bend(ok ? 1 : 0);
+    timer = setTimeout(finish, ms + 20);
+  };
+  const flip = d => { if (start(d)) settle(true); };
+  back.onclick = () => flip(-1); next.onclick = () => flip(1);
+  let from = null;
+  book.onpointerdown = e => { if (e.isPrimary) from = { x: e.clientX, y: e.clientY, at: e.timeStamp, d: 0 }; else from = null; };
+  book.onpointermove = e => {
+    if (!from || !e.isPrimary) return;
+    const dx = e.clientX - from.x;
+    if (!from.d) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - from.y)) return;
+      if (!start(dx < 0 ? 1 : -1)) { from = null; return; }
+      from.d = way; from.x = e.clientX; book.setPointerCapture(e.pointerId); return;
+    }
+    bend(Math.min(1, Math.max(0, -dx * from.d / (w * 1.5))));
+  };
+  book.onpointerup = e => {
+    if (!from) return;
+    const f = from, dx = e.clientX - f.x; from = null;
+    if (f.d) return settle(t > .33 || -dx * f.d / Math.max(1, e.timeStamp - f.at) > .35);
+    if (Math.abs(dx) > 8 || Math.abs(e.clientY - f.y) > 8) return;
+    const x = (e.clientX - book.getBoundingClientRect().left) / (2 * w);
+    if (x > .75) flip(1); else if (x < .25) flip(-1);
+  };
+  book.onpointercancel = () => { if (from && from.d) settle(false); from = null; };
+  rest();
+}
+/* 접거나 펴거나 돌리면 읽던 자리를 지키며 다시 놓습니다 */
+addEventListener('resize', () => {
+  if (!page || $('#day').hidden || document.querySelector('dialog[open]')) return;
+  const on = wide.matches;
+  if (shape !== `${on} ${innerWidth} ${on ? innerHeight : ''}` && (on || shape.startsWith('true'))) page(spot);
+});
+if (document.fonts) document.fonts.ready.then(() => { if (page && wide.matches && !$('#day').hidden) page(spot); });
+
 /* 끝까지 읽은 뒤 그날 본문에서 고른 한 구절을 직접 써야 읽은 날로 인정합니다. 띄어쓰기와 문장 부호는 보지 않습니다 */
 const bare = t => t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '').toLowerCase();
 function pickVerse(list) {
@@ -414,7 +520,8 @@ async function sync() {
   try {
     const r = await api(any ? { do: 'save', token: me.token, set } : { do: 'load', token: me.token });
     if (me !== who) return;
-    if (r.error === 'pending') return location.replace('staff.html');
+    if (r.error === 'pending') return host ? host.showTab('read') : location.replace('staff.html');
+    if (r.error === 'auth' && host) return host.leave();
     if (r.error === 'auth') { me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
     me.marks = r.marks;
@@ -441,6 +548,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' || (me && Object.keys(me.wait).length)) later(0);
 });
 
+const go = v => host ? host.showTab(v) : location.href = 'staff.html#' + v;
+if (host) $('#staffPages .install').onclick = () => { $('#staffPages .install').hidden = true; host.document.querySelector('#views .install').click(); };
 /* 성경 읽기와 설정 */
 [...document.querySelectorAll('#pages [aria-pressed]')].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
@@ -454,6 +563,7 @@ $('#leave').onclick = async () => {
   bye();
 };
 function bye() {
+  if (host) return host.leave();
   forget();
   $('#cheer').hidden = true;
   me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); $('#out').close(); $('#name').value = ''; note(''); open();
@@ -474,7 +584,7 @@ function ahead() {
   const i = DAYS.findIndex(x => x.key === day), near = i < 0 ? DAYS.slice(0, 1) : [...DAYS.slice(i, i + 2), ...missed(marks()).slice(0, 3)];
   for (const x of near) if (x.text !== '복습') {
     const d = x.key.replace('/', '-');
-    fetch(`day/${d}.json`).catch(() => {});
+    notes(d).catch(() => {});
     for (const v of picks) nkr(d, v).catch(() => {});
   }
 }
