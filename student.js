@@ -102,7 +102,7 @@ function draw() {
       w = x.w;
       const s = el('section', x.text === '복습' ? 'week rest' : 'week');
       grid = el('div', 'grid');
-      s.append(el('h2', '', x.week), grid);
+      s.append(el('h2', '', x.week), ...(FILMS[x.week] && x.wd === '월' ? [filmRow(x)] : []), grid);
       box.append(s);
     }
     const today = x.key === day, now = free || today || late.has(x), cell = el('div', today ? 'day today' : now ? 'day' : 'day shut'), b = el('button', 'c'), t = el('button', 't');
@@ -144,19 +144,39 @@ function hail(n, t) {
   box.hidden = false; clearTimeout(hailing);
   hailing = setTimeout(() => { box.hidden = true; }, 5000);
 }
+/* 주일 강의: 그 주 첫 줄에 놓고, 누르면 앱 안에서 영상을 엽니다. 누르기 전에는 유튜브에 연결하지 않습니다 */
+function filmRow(x) {
+  const b = el('button', 'film'), s = sunday(x.w), list = FILMS[x.week];
+  b.type = 'button'; b.onclick = () => lecture(x.week);
+  b.append(el('small', '', `${s.getMonth() + 1}/${s.getDate()}(주일)`), el('strong', '', '강의 ' + list.map(f => f[1]).join(', ')), el('span', '', '영상 보기'));
+  return b;
+}
+function lecture(week) {
+  const box = el('dialog', 'films'), close = el('button', 'solid', '닫기');
+  close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
+  box.append(el('h2', '', `${week} 강의`));
+  for (const [id, name, long] of FILMS[week]) {
+    const f = el('iframe'), p = el('p', '', `리딩지저스 ${name} · ${long} `), a = el('a', '', '유튜브에서 보기');
+    f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&hl=ko`; f.title = `${name} 강의 영상`;
+    f.allow = 'fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    a.href = 'https://www.youtube.com/watch?v=' + id; a.target = '_blank'; a.rel = 'noopener';
+    p.append(a); box.append(f, p);
+  }
+  box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
+}
 /* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
 function drawToday() {
-  const now = new Date(), on = marks(), n = streak(on, now), { x, title } = today(now), did = !!x && on.has(x.key), open = !!x && (free || x.key === day);
+  const now = new Date(), on = marks(), n = streak(on, now), { x, title, film } = today(now), did = !!x && on.has(x.key), open = !!x && (free || x.key === day);
   $('#run').textContent = n || !x ? `연속 ${n}일` : '오늘부터 1일';
   $('#word').textContent = title;
-  $('#word').disabled = !open || x.text === '복습';
-  $('#word').onclick = () => { location.hash = x.key.replace('/', '-'); };
-  $('#did').hidden = !open;
+  $('#word').disabled = !film && (!open || x.text === '복습');
+  $('#word').onclick = film ? () => lecture(film) : () => { location.hash = x.key.replace('/', '-'); };
+  $('#did').hidden = !open && !film;
   const rest = !!x && x.text === '복습';
-  $('#did').textContent = did ? '읽었습니다' : rest ? '복습 표시' : '말씀 읽기';
+  $('#did').textContent = film ? '강의 보기' : did ? '읽었습니다' : rest ? '복습 표시' : '말씀 읽기';
   $('#did').disabled = did && !rest;
   $('#did').setAttribute('aria-pressed', did);
-  $('#did').onclick = () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
+  $('#did').onclick = film ? () => lecture(film) : () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
   $('#daily').textContent = daily(now);
   const late = missed(on), grid = el('div', 'grid');
   $('#missed').hidden = !resting();
