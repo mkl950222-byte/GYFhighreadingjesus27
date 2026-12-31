@@ -130,6 +130,26 @@ for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
   box.onclose = () => box.remove();
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
 };
+/* 홈 화면에 추가: 안드로이드는 바로 설치 창을, 그 밖에는 방법을 보여 줍니다 */
+let install = null;
+const added = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+for (const b of document.querySelectorAll('.install')) {
+  b.hidden = !!added;
+  b.onclick = async () => {
+    if (install) { const ask = install; install = null; ask.prompt(); return; }
+    const box = el('dialog'), close = el('button', 'solid', '닫기'), list = el('ol');
+    const kakao = /KAKAOTALK/i.test(navigator.userAgent), apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const steps = apple ? ['아래 공유 버튼을 누릅니다.', '홈 화면에 추가를 고릅니다.', '오른쪽 위 추가를 누릅니다.'] : ['오른쪽 위 점 세 개를 누릅니다.', '홈 화면에 추가를 고릅니다.', '추가를 누릅니다.'];
+    if (kakao) steps.unshift(`카카오톡 화면의 메뉴에서 다른 브라우저로 열기를 눌러 ${apple ? 'Safari' : 'Chrome'}로 엽니다.`);
+    list.append(...steps.map(s => el('li', '', s)));
+    box.className = 'how'; close.type = 'button';
+    close.onclick = () => box.close(); box.onclose = () => box.remove();
+    box.append(el('h2', '', '홈 화면에 추가'), list, close);
+    document.body.append(box); box.showModal();
+  };
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
+addEventListener('appinstalled', () => { for (const b of document.querySelectorAll('.install')) b.hidden = true; });
 /* 불편 사항 접수: 어느 화면에서든 같은 창을 엽니다 */
 for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');

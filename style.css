@@ -116,7 +116,7 @@ tr.room td { height: 38px; background: var(--tint); }
 dialog p b { font-size: 26px; letter-spacing: .12em; display: block; margin-top: 6px; }
 dialog .plain { width: 100%; margin-top: 4px; }
 
-.foot { display: flex; justify-content: center; gap: 28px; margin: 8px 0; }
+.foot { display: flex; justify-content: center; gap: 22px; margin: 8px 0; }
 main .foot { margin-bottom: 24px; }
 .how { max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
 .how h2 { outline: 0; }
