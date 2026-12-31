@@ -7,7 +7,7 @@ const SAY = {
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function open() {
   $('#app').hidden = !me;
-  if (me) $('#me').textContent = me.who; else location.replace('./');
+  if (me) { $('#me').textContent = me.who; $('#views [data-v=join]').hidden = solo(me); if (solo(me)) { whose = 'me'; if (view === 'join') view = 'read'; } } else location.replace('./');
 }
 function leave() { me = null; people = null; if (frame) frame.remove(); frame = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
 /* 성경 읽기는 이 화면 안에 미리 열어 두고, 누르면 바로 보여 줍니다 */
@@ -23,6 +23,7 @@ function read(day) {
   history.replaceState(null, '', '#read'); frame.focus();
 }
 function showTab(v) {
+  if (v === 'join' && solo(me)) v = 'read';
   if (frame) frame.classList.remove('on');
   document.documentElement.classList.remove('under');
   view = v; history.replaceState(null, '', v === 'read' ? location.pathname : '#' + v); draw(); scrollTo(0, 0); load();
@@ -167,6 +168,7 @@ function draw() {
   }
   monthTabs($('#months'), month, m => { month = m; draw(); });
   const list = DAYS.filter(x => x.m === month), self = whose === 'me' && !!people;
+  $('#who').hidden = solo(me) || !people;
   $('#mineName').textContent = chief ? '교역자' : '선생님';
   for (const b of $('#who').children) b.setAttribute('aria-pressed', b.dataset.w === whose);
   $('#waiting').hidden = self;

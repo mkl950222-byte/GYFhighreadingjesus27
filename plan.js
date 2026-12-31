@@ -39,6 +39,8 @@ function pickClass(grade, room, on) {
 }
 /* 표시한 날: 저장된 것에 아직 보내지 못한 것을 더합니다 */
 const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
+/* 교사는 본인 기록만 봅니다 */
+const solo = s => /^교사 /.test(s.who);
 /* 강의가 있는 주일 */
 const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
 const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
@@ -82,7 +84,7 @@ function monthTabs(box, now, pick) {
   box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
 }
 /* 이용 방법 */
-const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
+const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자와 교사는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
   const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', GUIDE[0]);
   top.tabIndex = -1; top.autofocus = true;

@@ -55,8 +55,9 @@ function see(on) { $('#pw').type = on ? 'text' : 'password'; $('#see').textConte
 $('#see').onclick = () => see($('#pw').type === 'password');
 $('#agree').checked = !!keep.get('agree');
 pickClass($('#grade'), $('#room'), askAgain);
-pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사']], role => {
-  const has = role !== 'clergy', mine = role === 'student';
+const alone = role => role === 'clergy' || role === 'teacher';   // 맡은 반을 고르지 않는 직분
+pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], role => {
+  const has = !alone(role), mine = role === 'student';
   askAgain();
   $('#gradeBox').hidden = !has;
   $('#room').parentNode.hidden = !has || !$('#room').children.length;
@@ -66,9 +67,9 @@ pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '�
 });
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), role = $('#role').value, cls = role === 'clergy' ? '' : $('#room').value;
+  const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : role !== 'clergy' && !cls ? 'cls' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
@@ -96,7 +97,7 @@ $('#gate').onsubmit = async e => {
 function open() {
   if (staff && !host) return location.replace('staff.html' + (reading ? '#read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : /open=today/.test(location.search) ? '/' + TODAY.replace('/', '-') : '') : ''));
   $('#gate').hidden = !!me;
-  $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff;
+  $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff; $('#staffPages').children[2].hidden = !!staff && solo(staff);
   $('#app').hidden = !me;
   if (me) { $('#me').textContent = me.name; draw(); }
   showDay();
