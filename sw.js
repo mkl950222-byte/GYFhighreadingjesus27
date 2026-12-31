@@ -1,7 +1,7 @@
 // 연결이 없을 때도 화면이 열리게 마지막으로 받은 파일을 남겨 둡니다.
 importScripts('days.js');
 const BOX = 'reading-2027';
-const FILES = ['./', 'index.html', 'staff.html', 'style.css', 'config.js', 'days.js', 'plan.js', 'student.js', 'staff.js',
+const FILES = ['./', 'index.html', 'staff.html', 'style.css', 'config.js', 'days.js', 'plan.js', 'quiz.js', 'student.js', 'staff.js',
   'nanumsquare-regular.woff2', 'nanumsquare-bold.woff2', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(b => b.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

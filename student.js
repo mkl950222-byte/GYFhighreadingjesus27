@@ -162,29 +162,90 @@ function hail(n, t) {
 }
 /* 주일 강의: 그 주 첫 줄에 놓고, 누르면 앱 안에서 영상을 엽니다. 누르기 전에는 유튜브에 연결하지 않습니다 */
 function filmRow(x) {
-  const b = el('button', 'film'), s = sunday(x.w), list = FILMS[x.week];
-  b.type = 'button'; b.onclick = () => lecture(x.week);
-  if (!canHear(x.w)) { b.classList.add('shut'); b.setAttribute('aria-disabled', true); }
-  b.append(el('small', '', `${s.getMonth() + 1}/${s.getDate()}(주일)`), el('strong', '', '강의 ' + list.map(f => f[1]).join(', ')), el('span', '', hasHeard(x.w) ? '들었습니다' : canHear(x.w) ? '영상 보기' : '주일에 열림'));
-  return b;
+  const row = el('div', 'film'), c = el('button', 'c'), t = el('button', 't'), s = sunday(x.w), list = FILMS[x.week], can = canHear(x.w), did = hasHeard(x.w), name = '강의 ' + list.map(f => f[1]).join(', ');
+  c.type = t.type = 'button'; c.onclick = t.onclick = () => lecture(x.week);
+  c.setAttribute('aria-label', `${sunKey(x.w)} ${name} 들음`); c.setAttribute('aria-pressed', did); c.append(el('span', 'o'));
+  if (!can) { row.classList.add('shut'); c.setAttribute('aria-disabled', true); t.setAttribute('aria-disabled', true); }
+  t.append(el('small', '', `${s.getMonth() + 1}/${s.getDate()}(주일)`), el('strong', '', name), el('span', '', did ? '들었습니다' : !can ? '주일에 열림' : list.every(watched) ? '퀴즈 풀기' : list.some(f => share(f)) ? '이어 보기' : '영상 보기'));
+  row.append(c, t);
+  return row;
+}
+/* 실제로 튼 구간만 모아 둡니다. 건너뛴 곳은 세지 않고, 닫았다가 다시 열어도 이어집니다 */
+const YT = 'https://www.youtube-nocookie.com', ENOUGH = .95;
+const parts = id => (me.film || {})[id] || [];
+const share = ([id, , long]) => { const [m, s] = long.split(':').map(Number); return Math.min(1, parts(id).reduce((n, [a, z]) => n + z - a, 0) / (m * 60 + s)); };
+const watched = f => share(f) >= ENOUGH;
+function played(id, from, to) {
+  const out = [];
+  for (const [a, z] of [...parts(id), [from, to]].sort((p, q) => p[0] - q[0])) {
+    const end = out.at(-1);
+    if (end && a <= end[1] + 1) end[1] = Math.max(end[1], z); else out.push([a, z]);
+  }
+  me.film = { ...me.film, [id]: out };
 }
 function lecture(week) {
-  const w = PLAN.findIndex(p => p[0] === week);
+  const w = PLAN.findIndex(p => p[0] === week), films = FILMS[week];
   if (!canHear(w)) return hail(0, NOT_YET);
-  const box = el('dialog', 'films'), close = el('button', 'plain', '닫기'), end = el('button', 'solid');
-  const paint = () => { const on = hasHeard(w); end.disabled = on; end.textContent = on ? '들은 강의로 표시했습니다' : '끝까지 들었습니다'; };
-  end.type = 'button'; paint();
-  end.onclick = () => { me.hear = { ...me.hear, [sunKey(w)]: 1 }; store(); paint(); draw(); later(700); };
-  close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
+  const box = el('dialog', 'films'), close = el('button', 'plain', '닫기'), end = el('button', 'solid'), views = [];
+  const paint = () => {
+    const on = hasHeard(w), all = films.every(watched);
+    end.disabled = on || !all; end.textContent = on ? '들은 강의로 표시했습니다' : all ? '퀴즈 풀기' : '영상을 끝까지 보면 퀴즈가 열립니다';
+    for (const v of views) v.how.textContent = watched(v.film) ? '다 보았습니다' : share(v.film) ? `${Math.floor(share(v.film) * 100)}% 보았습니다` : '';
+  };
+  let saved = Date.now();
+  const hear = e => {
+    const v = e.origin === YT && views.find(v => v.frame.contentWindow === e.source);
+    if (!v || !me) return;
+    let info; try { info = JSON.parse(e.data).info; } catch { return; }
+    v.on = true;
+    const t = info && info.currentTime, at = performance.now(), was = v.last;
+    if (typeof t !== 'number') return;
+    v.last = { t, at };
+    if (!was || t <= was.t || t - was.t > Math.min(6, (at - was.at) / 1000 * 2.2 + .6)) return;
+    played(v.film[0], was.t, t); paint();
+    if (Date.now() - saved > 4000) { saved = Date.now(); store(); }
+  };
+  /* 영상에 지금 어디를 보고 있는지 알려 달라고 합니다. 답이 올 때까지 되풀이합니다 */
+  const call = setInterval(() => { for (const v of views) if (!v.on && v.ready) v.frame.contentWindow.postMessage('{"event":"listening"}', YT); }, 500);
+  const stop = () => { clearInterval(call); removeEventListener('message', hear); if (me) store(); };
+  addEventListener('message', hear);
+  end.type = close.type = 'button';
+  end.onclick = () => { stop(); quiz(box, w, films, close); };
+  close.onclick = () => box.close(); box.onclose = () => { stop(); box.remove(); if (me) draw(); };
   box.append(el('h2', '', `${week} 강의`));
-  for (const [id, name, long] of FILMS[week]) {
-    const f = el('iframe'), p = el('p', '', `리딩지저스 ${name} · ${long} `), a = el('a', '', '유튜브에서 보기');
-    f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&hl=ko`; f.title = `${name} 강의 영상`;
-    f.allow = 'fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
-    a.href = 'https://www.youtube.com/watch?v=' + id; a.target = '_blank'; a.rel = 'noopener';
-    p.append(a); box.append(f, p);
+  for (const film of films) {
+    const [id, name, long] = film, frame = el('iframe'), p = el('p', '', `리딩지저스 ${name} · ${long}`), how = el('b'), first = parts(id)[0];
+    const from = !watched(film) && first && first[0] < 3 && first[1] > 15 ? Math.floor(first[1]) - 3 : 0, v = { film, frame, how };
+    frame.src = `${YT}/embed/${id}?rel=0&playsinline=1&hl=ko&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${from ? `&start=${from}` : ''}`; frame.title = `${name} 강의 영상`;
+    frame.allow = 'fullscreen; encrypted-media; picture-in-picture'; frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.onload = () => { v.ready = true; };
+    views.push(v); p.append(how); box.append(frame, p);
   }
-  box.append(end, close); document.body.append(box); box.showModal(); box.scrollTop = 0;
+  paint(); box.append(end, close); document.body.append(box); box.showModal(); box.scrollTop = 0;
+}
+/* 영상을 다 보면 그 강의에서 무작위로 한 문제. 틀리면 다른 문제를 냅니다 */
+const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function quiz(box, w, films, close) {
+  const all = shuffle(films.flatMap(f => QUIZ[f[0]])), say = el('p', 'told'), head = el('h2', '', '강의 퀴즈'), title = el('p', 'ask-it'), list = el('div', 'picks');
+  say.setAttribute('role', 'status'); head.tabIndex = -1;
+  let n = 0;
+  const show = () => {
+    const [text, right, ...wrong] = all[n % all.length];
+    title.textContent = text;
+    list.replaceChildren(...shuffle([right, ...wrong]).map(t => {
+      const b = el('button', '', t); b.type = 'button';
+      b.onclick = () => {
+        if (t !== right) { n++; show(); say.textContent = '답이 아닙니다. 다른 문제를 풀어 보세요.'; head.focus(); return; }
+        me.hear = { ...me.hear, [sunKey(w)]: 1 };
+        if (me.film) for (const f of films) delete me.film[f[0]];
+        store(); draw(); later(700);
+        b.classList.add('right'); for (const o of list.children) o.disabled = true;
+        say.textContent = '맞았습니다. 들은 강의로 표시했습니다.'; close.className = 'solid';
+      };
+      return b;
+    }));
+  };
+  show(); box.classList.add('quiz'); box.replaceChildren(head, title, list, say, close); head.focus();
 }
 /* 오늘 칸: 연속 일수, 오늘 말씀, 격려 메시지 */
 function drawToday() {
