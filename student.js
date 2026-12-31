@@ -408,7 +408,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* 성경 읽기와 설정 */
-[...$('#pages').children].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
+[...document.querySelectorAll('#pages [aria-pressed]')].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
 $('#leave').onclick = async () => {

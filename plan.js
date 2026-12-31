@@ -71,9 +71,11 @@ let install = null;
 const desk = matchMedia('(hover: hover) and (pointer: fine)').matches && !/Android|iPhone|iPad/.test(navigator.userAgent);
 const added = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 for (const b of document.querySelectorAll('.install')) {
-  b.hidden = !!added;
+  const once = 'once' in b.dataset;   // 위쪽 탭은 한 번 누르면 사라지고, 로그인 화면의 버튼은 남습니다
+  b.hidden = !!added || (once && !!keep.get('added'));
   if (desk) b.textContent = '컴퓨터에 설치';
   b.onclick = async () => {
+    if (once) { keep.set('added', 1); b.hidden = true; }
     if (install) { const ask = install; install = null; ask.prompt(); return; }
     const box = el('dialog'), close = el('button', 'solid', '닫기'), list = el('ol');
     const kakao = /KAKAOTALK/i.test(navigator.userAgent), apple = /iPhone|iPad|iPod/.test(navigator.userAgent);

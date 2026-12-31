@@ -61,7 +61,7 @@ function best(top) {
 }
 
 /* 읽기 기록과 가입 현황 */
-for (const b of $('#views').children) b.onclick = () => { view = b.dataset.v; draw(); scrollTo(0, 0); };
+for (const b of document.querySelectorAll('#views [data-v]')) b.onclick = () => { view = b.dataset.v; draw(); scrollTo(0, 0); };
 function joined() {
   const out = [], line = (name, state, act) => {
     const row = el('li'), b = el(act ? 'button' : 'span', 'who', name);
@@ -81,7 +81,7 @@ function joined() {
 }
 
 function draw() {
-  for (const b of $('#views').children) b.setAttribute('aria-pressed', b.dataset.v === view);
+  for (const b of document.querySelectorAll('#views [data-v]')) b.setAttribute('aria-pressed', b.dataset.v === view);
   $('#app').classList.toggle('setting', view === 'prefs');
   if (view === 'prefs') return;
   $('#months').hidden = view === 'join';
