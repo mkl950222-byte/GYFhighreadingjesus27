@@ -109,4 +109,27 @@ function monthTabs(box, now, pick) {
   const on = box.children[now - 1];
   box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
 }
+/* 불편 사항 접수: 어느 화면에서든 같은 창을 엽니다 */
+for (const open of document.querySelectorAll('.report')) open.onclick = () => {
+  const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
+  const say = el('p', 'bad'), send = el('button', 'solid', '보내기'), close = el('button', 'plain', '닫기');
+  say.setAttribute('role', 'status'); send.type = close.type = 'button';
+  text.maxLength = 1000; text.rows = 5; label.append(text);
+  box.append(el('h2', '', '불편 사항 접수'),
+    el('p', '', user ? '적은 내용은 이름과 함께 고등부 담당자에게 메일로 갑니다.' : '적은 내용은 고등부 담당자에게 메일로 갑니다. 답이 필요하면 이름도 적어 주세요.'), label, say, send, close);
+  text.oninput = () => { say.textContent = ''; };
+  close.onclick = () => box.close();
+  box.onclose = () => box.remove();
+  send.onclick = async () => {
+    if (!text.value.trim()) { say.textContent = '내용을 적어 주세요.'; return; }
+    send.disabled = true; say.textContent = '';
+    try {
+      const r = await api({ do: 'report', text: text.value, token: user ? user.token : '' });
+      if (r.ok) { label.remove(); send.remove(); say.remove(); box.children[1].textContent = '접수되었습니다. 알려 주셔서 고맙습니다.'; return; }
+      say.textContent = { many: '오늘은 더 접수할 수 없습니다. 내일 다시 보내 주세요.', auth: '나갔다가 다시 들어온 뒤 보내 주세요.' }[r.error] || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.';
+    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
+    send.disabled = false;
+  };
+  document.body.append(box); box.showModal();
+};
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
