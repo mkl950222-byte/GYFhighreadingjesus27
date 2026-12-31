@@ -118,7 +118,8 @@ dialog p b { font-size: 26px; letter-spacing: .12em; display: block; margin-top:
 dialog .plain { width: 100%; margin-top: 4px; }
 
 .foot { display: flex; justify-content: center; gap: 22px; margin: 8px 0; }
-main .foot { margin-bottom: 24px; }
+main .foot { margin-bottom: 24px; flex-wrap: wrap; gap: 0 28px; }
+main .foot button { flex: 0 1 38%; }
 .how { max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
 .how h2 { outline: 0; }
 .how h3 { font-size: 16px; color: var(--navy); margin-top: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
@@ -148,3 +149,4 @@ dialog .new input::placeholder { font-size: 15px; color: #7c8591; }
 dialog p.bad b { color: var(--navy); }
 input[type=password] { font-family: sans-serif; }
 .gate input[type=password] { font-family: sans-serif; }
+dialog input:focus-visible { outline: 0; }

@@ -31,7 +31,7 @@ async function change(role, name, cls, pw) {
   if (r.error) return say(SAY[r.error] || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
   if (r.code) { $('#codeBox').hidden = false; $('#go').textContent = '확인'; $('#code').focus(); return say('관리자 메일로 여섯 자리 숫자를 보냈습니다. 30분 안에 적어 주세요.'); }
   setLost(false);
-  say(code ? '비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.' : `신청했습니다. ${role === 'student' ? '담당 선생님이나 교역자께' : '교역자께'} 말씀해 주세요. 허용하면 새 비밀번호로 들어올 수 있습니다.`);
+  say(code || r.done ? '비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.' : '신청했습니다. 교역자께 말씀해 주세요. 허용하면 새 비밀번호로 들어올 수 있습니다.');
 }
 $('#name').oninput = $('#pw').oninput = askAgain;
 function see(on) { $('#pw').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }

@@ -72,7 +72,7 @@ const PW = {
   agree: '개인정보 수집 및 이용에 동의해 주셔야 들어갈 수 있습니다.',
   pw: '비밀번호를 적어 주세요.',
   wrong: '비밀번호가 다릅니다. 잊었다면 비밀번호를 잊었어요를 눌러 주세요.',
-  asked: '새 비밀번호가 아직 허용되지 않았습니다. 선생님이나 교역자께 말씀해 주세요.',
+  asked: '새 비밀번호가 아직 허용되지 않았습니다. 교역자께 말씀해 주세요.',
   wait: '비밀번호가 여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.'
 };
 function pickOne(box, items, on) {
@@ -113,9 +113,10 @@ function monthTabs(box, now, pick) {
 /* 이용 방법 */
 const GUIDE = [
   ['로그인', ['직분을 고릅니다.', '이름을 적고 학년과 반을 고릅니다. 교역자는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 비밀번호를 정해 적습니다. 보기를 누르면 적은 것이 보입니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '처음이면 버튼이 새로 시작하기로 바뀝니다. 이름과 반을 확인하고 한 번 더 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']],
-  ['비밀번호를 잊었을 때', ['들어가기 화면에서 비밀번호를 잊었어요를 누릅니다.', '직분과 이름, 반을 적고 새로 쓸 비밀번호를 정합니다.', '학생은 담당 선생님이나 교역자께, 선생님은 교역자께 말씀해 주세요. 허용하면 새 비밀번호로 들어올 수 있습니다.', '교역자는 관리자 메일로 받은 여섯 자리 숫자를 적으면 바로 바뀝니다.']],
+  ['비밀번호를 잊었을 때', ['들어가기 화면에서 비밀번호를 잊었어요를 누릅니다.', '직분과 이름, 반을 적고 새로 쓸 비밀번호를 정합니다.', '비밀번호 바꾸기를 누릅니다. 학생은 바로 바뀌니 새 비밀번호로 들어옵니다.', '담임 교사와 보조 교사는 교역자가 허용하면 바뀝니다.', '교역자는 관리자 메일로 받은 여섯 자리 숫자를 적으면 바뀝니다.']],
+  ['비밀번호를 바꾸고 싶을 때', ['로그인한 뒤 화면 맨 아래 비밀번호 바꾸기를 누릅니다.', '새 비밀번호를 적고 바꾸기를 누르면 바로 바뀝니다. 언제든지 누구의 허락 없이 바꿀 수 있습니다.']],
   ['성경 읽기 (학생)', ['위에서 월을 고릅니다.', '오늘 날짜의 본문을 누르면 말씀이 열립니다. 개역한글, 개역개정, 새번역, ESV 가운데 고를 수 있습니다.', '해설과 적용을 눌러 이어서 읽습니다.', '다 읽으면 맨 아래 읽었습니다를 누릅니다. 목록에서 동그라미를 눌러도 됩니다. 한 번 더 누르면 지워집니다.'], '이달과 전체에서 며칠을 읽었는지는 목록 위쪽에 나옵니다.'],
-  ['기록 보기 (교역자, 선생님)', ['처음 가입하면 교역자가 허용한 뒤에 기록이 보입니다.', '월을 고르면 학생마다 읽은 날이 표로 나옵니다. 교역자는 모든 반을, 선생님은 담당하는 반을 봅니다.', '가입 현황을 누르면 누가 가입했는지 보입니다.', '학생 이름을 누르면 이름과 반을 고치거나 새 비밀번호를 정해 줄 수 있습니다. 학생 삭제는 교역자만 합니다.', '새로 가입한 선생님은 교역자 화면 위쪽에 나옵니다. 허용이나 거절을 누릅니다.', '새 비밀번호 신청도 위쪽에 나옵니다. 본인에게 확인한 뒤 허용해 주세요.']],
+  ['기록 보기 (교역자, 선생님)', ['처음 가입하면 교역자가 허용한 뒤에 기록이 보입니다.', '월을 고르면 학생마다 읽은 날이 표로 나옵니다. 교역자는 모든 반을, 선생님은 담당하는 반을 봅니다.', '가입 현황을 누르면 누가 가입했는지 보입니다.', '학생 이름을 누르면 이름과 반을 고치거나 새 비밀번호를 정해 줄 수 있습니다. 학생 삭제는 교역자만 합니다.', '새로 가입한 선생님은 교역자 화면 위쪽에 나옵니다. 허용이나 거절을 누릅니다.', '선생님의 새 비밀번호 신청도 위쪽에 나옵니다. 본인에게 확인한 뒤 허용해 주세요.']],
   ['휴대폰 홈 화면에 두기', ['아이폰은 Safari로 열어 공유 버튼을 누르고 홈 화면에 추가를 고릅니다.', '안드로이드는 Chrome으로 열어 오른쪽 위 점 세 개를 누르고 홈 화면에 추가를 고릅니다.']]
 ];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
@@ -152,6 +153,30 @@ for (const b of document.querySelectorAll('.install')) {
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 addEventListener('appinstalled', () => { for (const b of document.querySelectorAll('.install')) b.hidden = true; });
+/* 들어와 있는 사람의 비밀번호 바꾸기 */
+for (const open of document.querySelectorAll('.mypw')) open.onclick = () => {
+  const box = el('dialog'), label = el('label', '', '새 비밀번호 (숫자, 문자, 특수 기호)'), pw = el('input'), say = el('p', 'bad');
+  const send = el('button', 'solid', '바꾸기'), close = el('button', 'plain', '닫기');
+  pw.maxLength = 100; pw.autocomplete = 'new-password'; pw.autocapitalize = 'off'; pw.spellcheck = false; label.append(pw);
+  say.setAttribute('role', 'status'); send.type = close.type = 'button';
+  box.append(el('h2', '', '비밀번호 바꾸기'), label, say, send, close);
+  pw.oninput = () => { say.textContent = ''; };
+  close.onclick = () => box.close(); box.onclose = () => box.remove();
+  send.onclick = async () => {
+    if (!pw.value) { say.textContent = PW.pw; return; }
+    send.disabled = true;
+    try {
+      const r = await api({ do: 'setpw', token: me.token, pw: pw.value });
+      if (r.token) {
+        me = { ...me, token: r.token }; keep.set(document.querySelector('#gate') ? 'me' : 'staff', me);
+        label.replaceWith(el('p', '', '비밀번호를 바꿨습니다. 다음에 들어올 때 새 비밀번호를 적어 주세요.')); send.remove(); say.remove(); return;
+      }
+      say.textContent = r.error === 'auth' ? '나갔다가 다시 들어온 뒤 바꿔 주세요.' : '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.';
+    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
+    send.disabled = false;
+  };
+  document.body.append(box); box.showModal();
+};
 /* 불편 사항 접수: 어느 화면에서든 같은 창을 엽니다 */
 for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
