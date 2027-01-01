@@ -2,7 +2,7 @@ let me = keep.get('staff'), people = null, team = [], view = { '#join': 'join', 
 
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
-  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 삭제되었거나 다른 반으로 옮긴 학생입니다.'
+  same: '그 반에 같은 이름이 이미 있습니다.', gone: '이미 삭제되었거나 다른 반으로 옮긴 사람입니다.'
 };
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function open() {
@@ -122,7 +122,7 @@ function joined() {
     const group = people.filter(p => p.cls === c);
     if (group.length) part(`${CLASSES[c]} ${group.filter(p => p.at).length} / ${group.length}명`, group.map(p => line(p.name, p.at ? p.at + ' 가입' : '아직', () => show(p))));
   }
-  if (team.length) part(`교역자와 선생님 ${team.filter(p => p.state === '허용').length} / ${team.length}명`, team.map(p => line(p.who, p.state === '대기' ? '허용 기다림' : p.at ? p.at + ' 가입' : '아직')));
+  if (team.length) part(`교역자와 선생님 ${team.filter(p => p.state === '허용').length} / ${team.length}명`, team.map(p => line(p.who, p.state === '대기' ? '허용 기다림' : p.at ? p.at + ' 가입' : '아직', p.id && p.id !== me.token.split('.')[0] ? () => other(p) : null)));
   const box = el('div', 'joined');
   box.append(...out); made.set('join', box);
   $('#box').replaceChildren(box);
@@ -233,6 +233,18 @@ $('#drop').onclick = () => {
   if ($('#drop').dataset.sure) return change({ do: 'drop' });
   $('#drop').dataset.sure = '1'; $('#drop').textContent = '기록까지 지워집니다. 한 번 더 누르면 삭제';
 };
+/* 교역자가 다른 교역자와 선생님의 계정을 지웁니다 */
+function other(p) {
+  const b = $('#oDrop');
+  $('#oName').textContent = p.who; b.textContent = '계정 삭제'; b.dataset.sure = '';
+  b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '기록까지 지워집니다. 한 번 더 누르면 삭제'; return; }
+    $('#other').close();
+    quick({ ...data, staff: data.staff.filter(x => x.id !== p.id), waiting: data.waiting.filter(x => x.id !== p.id) }, { do: 'drop', id: p.id }, SAY);
+  };
+  $('#other').showModal();
+}
+$('#oClose').onclick = () => $('#other').close();
 $('#close').onclick = () => $('#card').close();
 $('#leave').onclick = async () => {
   const m = own(me);
@@ -248,7 +260,7 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
   if (bell) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
   leave(true);
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open) load(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open && !$('#other').open) load(); });
 
 open();
 if (me && keep.get('seen')) put(keep.get('seen'));
