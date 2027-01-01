@@ -30,17 +30,25 @@ const store = () => { if (!me || me.token) keep.set('me', me); };
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
-  ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
+  ...PW, short: SHORT, answer: '답이 다릅니다. 가입할 때 정한 답을 적어 주세요.', waitask: '답이 여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.', birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
   cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.'
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
-function askAgain() { fresh = ''; $('#go').textContent = lost ? '비밀번호 바꾸기' : '들어가기'; say(''); }
-/* 비밀번호 바꾸기: 본인만 바꿉니다. 이 기기에서 로그인한 적이 있거나 교역자의 생년월일이 맞으면 바로,
-   아니면 지금 비밀번호를 적는 칸을 엽니다. 기기에는 이름 없이 확인용 번호만 남깁니다 */
+function askAgain() { fresh = ''; if (!lost) showAsk(false); $('#go').textContent = lost ? '비밀번호 바꾸기' : '들어가기'; say(''); }
+/* 본인 확인 질문: 가입할 때는 골라서 답을 정하고, 비밀번호를 바꿀 때는 정해 둔 질문에 답합니다 */
+function showAsk(on, n) {
+  const fixed = n !== undefined;
+  $('#askBox').hidden = !on; $('#answer').value = ''; $('#ask').disabled = fixed;
+  $('#askName').textContent = fixed ? '본인 확인 질문' : '본인 확인 질문 (비밀번호를 바꿀 때 씁니다)';
+  if (fixed) $('#ask').value = n;
+}
+fillAsks($('#ask'));
+/* 비밀번호 바꾸기: 본인만 바꿉니다. 정해 둔 질문이 있으면 답을, 없으면 이 기기에서 로그인한 적이 있는지나 지금 비밀번호를 봅니다.
+   기기에는 이름 없이 확인용 번호만 남깁니다 */
 const knows = r => { const a = keep.get('own') || []; if (r.own && !a.includes(r.own)) keep.set('own', [...a, r.own].slice(-5)); };
 let lost = false;
 function setLost(on) {
-  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = true;
+  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = true; showAsk(false);
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = on ? '새로 쓸 비밀번호' : '비밀번호 (숫자, 문자, 특수 기호)';
   $('#terms').hidden = on;
@@ -50,51 +58,55 @@ function setLost(on) {
 $('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름을 적고 새로 쓸 비밀번호를 정해 주세요.'); };
 const wrong = (e, role) => e === 'wrong' && role === 'clergy' ? lost ? '생년월일이나 지금 비밀번호가 다릅니다.' : '생년월일이나 비밀번호가 다릅니다.' : e === 'wrong' && lost ? '지금 비밀번호가 다릅니다.' : SAY[e];
 async function change(role, name, cls, pw, birth) {
-  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [] });
+  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [], answer: $('#askBox').hidden ? undefined : $('#answer').value });
+  if (r.error === 'need' && r.ask >= 0) { showAsk(true, r.ask); $('#answer').focus(); return say('가입할 때 정한 답을 적어 주세요.'); }
   if (r.error === 'need') { $('#oldBox').hidden = false; $('#old').focus(); return say('이 기기에서는 로그인한 적이 없어 본인인지 알 수 없습니다. 지금 비밀번호도 적어 주세요.', true); }
   if (r.error) return say(wrong(r.error, role) || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
   setLost(false);
   say('비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.');
 }
-$('#name').oninput = $('#pw').oninput = $('#old').oninput = $('#birth').oninput = askAgain;
+/* 이름이나 생년월일이 바뀌면 처음부터, 비밀번호만 고치면 물어본 칸은 그대로 둡니다 */
+const startOver = () => { if (lost) { $('#oldBox').hidden = true; showAsk(false); } askAgain(); };
+$('#name').oninput = $('#birth').oninput = startOver;
+$('#pw').oninput = $('#old').oninput = $('#answer').oninput = () => lost || fresh ? say('') : askAgain();
 function see(on) { $('#pw').type = $('#old').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }
 $('#see').onclick = () => see($('#pw').type === 'password');
 $('#agree').checked = !!keep.get('agree');
-pickClass($('#grade'), $('#room'), askAgain);
+pickClass($('#grade'), $('#room'), startOver);
 const alone = role => role === 'clergy' || role === 'teacher';   // 맡은 반을 고르지 않는 직분
 pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], role => {
   const has = !alone(role), mine = role === 'student';
-  askAgain();
+  startOver();
   $('#birthBox').hidden = role !== 'clergy';
   $('#agree').checked = role === 'clergy' ? keep.get('agree') === 2 : !!keep.get('agree');   // 생년월일까지 동의한 적이 있을 때만
   $('#gradeBox').hidden = !has;
   $('#room').parentNode.hidden = !has || !$('#room').children.length;
   $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
-  $('#items').textContent = `직분, 이름, ${role === 'clergy' ? '생년월일, ' : ''}${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 성경읽기 기록, 강의 들은 기록`;
+  $('#items').textContent = `직분, 이름, ${role === 'clergy' ? '생년월일, ' : ''}${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 본인 확인 질문과 답, 성경읽기 기록, 강의 들은 기록`;
 });
 $('#gate').onsubmit = async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value;
   const birth = role === 'clergy' ? $('#birth').value.replace(/\D/g, '') : undefined;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : role === 'clergy' && !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : role === 'clergy' && !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : !$('#askBox').hidden && $('#answer').value.replace(/\s/g, '').length < 2 ? 'short' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
     if (lost) { await change(role, name, cls, pw, birth); $('#go').disabled = false; return; }
-    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, birth, agree: true, create: fresh === same };
+    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, birth, agree: true, create: fresh === same, ...(first ? { ask: +$('#ask').value, answer: $('#answer').value } : {}) };
     if (first) return begin(ask, role === 'student' ? name : called, role !== 'student');
     const r = await api(ask);
     if (r.fresh) {
-      fresh = same; called = r.who || name;
+      fresh = same; called = r.who || name; showAsk(true);
       $('#go').textContent = '새로 시작하기';
-      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
+      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 본인 확인 질문의 답을 정하고, 비밀번호와 함께 기억해 두세요.`);
     } else if (!r.token) say(wrong(r.error, role) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       knows(r); agreed(role); askAgain(); $('#pw').value = $('#birth').value = ''; see(false);
-      if (role === 'student') { arrive(r); open(); }
+      if (role === 'student') { arrive(r); open(); askFirst(r); }
       else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
@@ -657,7 +669,7 @@ async function sync() {
     me.marks = r.marks; me.heard = r.heard || [];
     const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)) || Object.keys(heard).some(k => !me.heard.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
     if (turned) { day = r.day; free = !!r.open; }
-    knows(r);
+    knows(r); askFirst(r);
     if (r.key) me.key = r.key;
     if (r.bell) keep.set('bellkey', r.bell);
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }

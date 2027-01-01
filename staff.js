@@ -78,7 +78,7 @@ async function load() {
     }
     if (r.error) throw new Error(r.error);
     if (r.who !== me.who) { me.who = r.who; keep.set('staff', me); $('#me').textContent = me.who; }
-    shut = false; keep.set('seen', r); note(''); own(me, r);
+    shut = false; keep.set('seen', r); note(''); own(me, r); askFirst(r);
     if (JSON.stringify(r) !== JSON.stringify(data)) put(r);   // 달라진 것이 있을 때만 다시 그립니다
   } catch { if (me === who) { note('기록을 불러오지 못했습니다. 누르면 다시 불러옵니다.'); } }
 }
