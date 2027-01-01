@@ -105,15 +105,18 @@ function monthTabs(box, now, pick) {
 /* 이용 방법 */
 /* 복습하는 날의 기도 */
 const PRAY = {"월": "하나님, 지나온 말씀을 다시 펴 봅니다. 잊고 지낸 은혜를 기억나게 하시고, 놓친 말씀이 있어도 낙심하지 않고 오늘 다시 시작하게 해 주세요.", "화": "하나님, 읽은 말씀이 머리에만 머물지 않게 해 주세요. 마음 깊이 새겨 주셔서 오늘 저의 말과 행동에 드러나게 해 주세요.", "수": "하나님, 말씀 속에서 만난 주님의 모습을 기억합니다. 제 형편은 날마다 달라져도 주님은 변하지 않으심을 믿고 의지하게 해 주세요.", "목": "하나님, 말씀 앞에서 깨달은 저의 잘못을 고백합니다. 예수님의 은혜로 용서해 주시고, 성령님의 도우심으로 조금씩 달라지게 해 주세요.", "금": "하나님, 함께 성경을 읽는 친구들과 선생님들을 지켜 주세요. 지친 사람에게 새 힘을 주시고, 서로 격려하며 끝까지 함께 걷게 해 주세요.", "토": "하나님, 한 주 동안 말씀으로 저를 먹여 주셔서 감사합니다. 쉬면서 마음을 가다듬게 하시고, 내일 기쁨으로 주님을 예배하게 해 주세요."};
-const GUIDE = ['로그인 방법', [['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '이메일 입력은 필수는 아니지만, 비밀번호 찾기에 사용됩니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
+const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']]];
 const HELLO = ['안녕하세요.', '여러분의 경건 생활을 돕기 위해 이 사이트를 만들었습니다.', '27년 한 해 하나님의 은혜가 충만하시길 기도합니다.'];
 for (const open of document.querySelectorAll('.guide, .about')) open.onclick = () => {
-  const hi = open.className === 'about', box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : GUIDE[0]);
+  const hi = open.className === 'about', box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : '이용 방법');
   top.tabIndex = -1; top.autofocus = true;
   box.append(top);
-  const list = el(hi ? 'div' : 'ol');
-  list.append(...hi ? HELLO.map(t => el('p', 'hello', t)) : GUIDE[1].map(s => { const li = el('li'); li.append(...[].concat(s).map(x => el('div', '', x))); return li; }));
-  box.append(list);
+  if (hi) box.append(...HELLO.map(t => el('p', 'hello', t)));
+  else for (const [name, steps] of GUIDE) {
+    const list = el('ol');
+    list.append(...steps.map(s => { const li = el('li'); li.append(...[].concat(s).map(x => el('div', '', x))); return li; }));
+    box.append(el('h3', '', name), list);
+  }
   close.type = 'button'; close.onclick = () => box.close();
   box.onclose = () => box.remove();
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
