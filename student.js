@@ -30,7 +30,7 @@ const store = () => { if (!me || me.token) keep.set('me', me); };
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
-  email: '이메일 주소를 다시 확인해 주세요.', code: '확인 번호가 다릅니다.', late: '확인 번호를 다시 받아 주세요.', mailout: '지금은 메일을 보낼 수 없습니다. 내일 다시 하거나 건의사항으로 알려 주세요.',
+  email: '이메일 주소를 다시 확인해 주세요.', code: '확인 번호가 다릅니다.', late: '확인 번호를 다시 받아 주세요.', mailno: '가입할 때 적은 이메일과 다릅니다. 이메일을 비우고 생년월일만으로 바꿀 수도 있습니다.', mailout: '지금은 메일을 보낼 수 없습니다. 내일 다시 하거나 건의사항으로 알려 주세요.',
   ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.', kind: '담임 교사, 보조 교사, 교사 가운데 골라 주세요.', rank: '전도사, 강도사, 목사 가운데 골라 주세요.',
   cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.'
 };
@@ -48,7 +48,7 @@ function setMode(to) {
   $('#oldBox').hidden = $('#codeBox').hidden = true;
   $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
   $('#signup').hidden = $('#toPrefs').hidden = on; $('#gate .head').classList.toggle('mid', on);
-  $('#mailBox').hidden = $('#terms').hidden = to !== 'join'; $('#holdBox').hidden = on;
+  $('#mailBox').hidden = !on; $('#terms').hidden = to !== 'join'; $('#holdBox').hidden = on;
   $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
   classes();
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
@@ -88,15 +88,16 @@ function welcome(r, student) {
   if (student) { arrive(r); open(); }
   else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
 }
-async function change(role, name, cls, pw, birth, code) {
-  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [], code });
+async function change(role, name, cls, pw, birth, code, email) {
+  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [], code, email });
   if (r.error === 'mail') {
     $('#codeBox').hidden = false; $('#code').value = ''; $('#code').focus();
     return say(r.soon ? `조금 전에 ${r.to} 주소로 보냈습니다. 스팸함도 확인해 주세요.` : `${r.to} 주소로 확인 번호를 보냈습니다. 10분 안에 적어 주세요.`);
   }
+  if (r.error === 'mailno') { $('#email').focus(); return say(SAY[r.error], true); }
   if (r.error === 'need') { $('#oldBox').hidden = false; $('#old').focus(); return say('이 기기에서는 본인인지 알 수 없습니다. 지금 비밀번호도 적어 주세요.', true); }
   if (r.error) return say(wrong(r.error) || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
-  setMode('in');
+  $('#email').value = ''; setMode('in');
   say('비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.');
 }
 /* 이름이나 생년월일이 바뀌면 처음부터, 비밀번호만 고치면 물어본 칸은 그대로 둡니다 */
@@ -128,7 +129,7 @@ $('#gate').onsubmit = async e => {
   const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = lost ? '' : role === 'clergy' ? $('#rank').value || '' : role === 'teacher' ? $('#post').value : '';
   if (mode === 'in') return enter(name, $('#pw').value);
   const birth = $('#birth').value.replace(/\D/g, '');
-  const email = lost ? '' : $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
+  const email = $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
   again = false;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls, rank]);
   const lack = !role ? $('#role').value ? 'kind' : 'role' : role === 'clergy' && !lost && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
@@ -136,7 +137,7 @@ $('#gate').onsubmit = async e => {
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
-    if (lost) { await change(role, name, cls, pw, birth, code); $('#go').disabled = false; return; }
+    if (lost) { await change(role, name, cls, pw, birth, code, email); $('#go').disabled = false; return; }
     const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, rank, name, cls, pw, birth, email, agree: true, create: fresh === same };
     if (first) return begin(ask, role === 'student' ? name : called, role !== 'student');
     const r = await api(ask);
