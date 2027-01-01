@@ -19,7 +19,8 @@ main, .bar { max-width: 560px; margin: 0 auto; padding: 0 18px; }
 .gate input:focus, dialog input:focus { border-bottom: 2px solid var(--navy); }
 .pick { margin-bottom: 18px; font-size: 14px; color: var(--sub); }
 .pick > div { display: flex; gap: 8px; margin-top: 6px; }
-.pick .two { flex-wrap: wrap; }
+.pick .two, .pick .three { flex-wrap: wrap; }
+.pick .three button { flex: 1 1 30%; }
 .pick .two button { flex: 1 1 40%; }
 .gate input::placeholder { color: #8a97a5; font-size: 16px; }
 .secret { position: relative; }
@@ -35,6 +36,9 @@ main, .bar { max-width: 560px; margin: 0 auto; padding: 0 18px; }
 .gate .agree input { width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
 .gate .picks { display: grid; }
 .gate .picks button { min-height: 50px; height: auto; }
+.modes { display: flex; margin: -12px 0 24px; border-bottom: 1px solid var(--line); }
+.modes button { flex: 1; height: 46px; font-size: 16px; color: var(--sub); border-bottom: 3px solid transparent; }
+.modes button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--navy); }
 .lost { height: 48px; margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--navy); }
 .gate .say { min-height: 48px; font-size: 14px; color: var(--sub); }
 .gate .say.bad { color: #9c2f1f; }

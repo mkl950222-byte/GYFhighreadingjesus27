@@ -22,13 +22,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=521139d2">
+<link rel="stylesheet" href="style.css?v=0055e320">
 </head>
 <body>
 <form class="gate" id="gate" hidden>
   <div class="head"><h1>리딩지저스</h1><button type="button" id="toPrefs">설정</button></div>
-  <div class="pick" id="roleBox"><span>직분</span><div id="role" class="two"></div></div>
+  <nav class="modes" id="modes" aria-label="회원가입" hidden><button type="button" id="toJoin">가입</button><button type="button" id="lost">비밀번호 변경</button></nav>
+  <div class="pick" id="roleBox"><span>직분</span><div id="role"></div></div>
+  <div class="pick" id="kindBox" hidden><span>선생님 직분</span><div id="kind"></div></div>
   <div class="pick" id="rankBox" hidden><span>교역자 직분</span><div id="rank"></div></div>
+  <div class="pick" id="postBox" hidden><span>교사 직분</span><div id="post" class="three"></div></div>
   <div class="pick" id="gradeBox" hidden><span id="gradeName">학년</span><div id="grade"></div></div>
   <div class="pick" id="roomBox" hidden><span id="roomName">반</span><div id="room"></div></div>
   <label>이름<input id="name" autocomplete="name" maxlength="20" required></label>
@@ -47,7 +50,6 @@
   <div class="pick" id="whichBox" hidden><span>어느 직분으로 들어갈지 골라 주세요.</span><div class="picks" id="which"></div></div>
   <p class="say" id="say" role="status"></p>
   <button class="solid" id="go">들어가기</button>
-  <button type="button" class="lost" id="lost" hidden>비밀번호를 잊었습니다</button>
   <button type="button" class="lost" id="toLogin" hidden>로그인으로 돌아가기</button>
   <div class="foot"><button type="button" class="plain install">홈 화면에 추가</button><button type="button" class="plain" id="signup">회원가입</button></div>
 </form>
@@ -85,7 +87,7 @@
 
 <dialog id="gatePrefs">
   <h2 tabindex="-1" autofocus>설정</h2>
-  <div class="set"><button type="button" class="row about">소개</button><button type="button" class="row guide">이용 방법</button><button type="button" class="row report">건의사항</button><button type="button" class="row refs">참조</button><button type="button" class="row" id="gateQuit">계정 삭제</button></div>
+  <div class="set"><button type="button" class="row about">소개</button><button type="button" class="row guide">이용 방법</button><button type="button" class="row report">건의사항</button><button type="button" class="row refs">참조</button></div>
   <button type="button" class="solid" id="gatePrefsOff">닫기</button>
 </dialog>
 
@@ -96,10 +98,10 @@
   <button type="button" class="plain" id="stay">닫기</button>
 </dialog>
 
-<script src="config.js?v=521139d2"></script>
-<script src="days.js?v=521139d2"></script>
-<script src="plan.js?v=521139d2"></script>
-<script src="quiz.js?v=521139d2"></script>
-<script src="student.js?v=521139d2"></script>
+<script src="config.js?v=0055e320"></script>
+<script src="days.js?v=0055e320"></script>
+<script src="plan.js?v=0055e320"></script>
+<script src="quiz.js?v=0055e320"></script>
+<script src="student.js?v=0055e320"></script>
 </body>
 </html>

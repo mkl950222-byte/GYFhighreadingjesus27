@@ -39,7 +39,8 @@ function pickClass(grade, room, on) {
 /* 표시한 날: 저장된 것에 아직 보내지 못한 것을 더합니다 */
 const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
 /* 교사는 본인 기록만 봅니다 */
-const solo = s => /^교사 |[(]교사[)]$/.test(s.who);
+const solo = s => /^교사 |[(](교사|부장|부감|총무|회계|찬양)[)]$/.test(s.who);
+const POSTS = [['', '교사'], ['부장', '부장'], ['부감', '부감'], ['총무', '총무'], ['회계', '회계'], ['찬양', '찬양']];   // 직분이 교사일 때 고르는 것
 /* 강의가 있는 주일 */
 const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
 const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
@@ -105,7 +106,7 @@ function monthTabs(box, now, pick) {
 /* 이용 방법 */
 /* 복습하는 날의 기도 */
 const PRAY = {"월": "말씀으로 저를 기르시는 하나님, 지나온 말씀을 다시 펼 수 있게 하셔서 감사합니다. 저는 들은 말씀을 쉽게 잊고, 놓친 날이 있으면 그만두고 싶어집니다. 잊고 지낸 은혜를 기억나게 하시고, 늦었다고 낙심하지 않고 오늘 다시 시작하게 해 주세요.", "화": "살아 계신 하나님, 저의 마음과 생각을 비추는 말씀을 주셔서 감사합니다. 읽은 것을 아는 데서 멈추고 그대로 살지 못한 저를 용서해 주세요. 성령님, 말씀을 마음 깊이 새겨 주셔서 오늘 저의 말과 행동에 드러나게 해 주세요.", "수": "변하지 않으시는 하나님, 말씀 속에서 만난 주님의 모습을 기억하며 찬양합니다. 저의 마음은 날마다 달라지고 작은 일에도 흔들립니다. 어제도 오늘도 한결같으신 주님을 의지하게 하시고, 읽은 약속을 붙들고 한 걸음씩 걷게 해 주세요.", "목": "용서하시는 하나님, 말씀 앞에 서니 감추고 싶은 저의 잘못이 보입니다. 변명하지 않고 주님께 고백하오니, 예수님의 은혜로 깨끗하게 해 주세요. 성령님의 도우심을 따라 같은 자리에서도 다른 선택을 하게 하시고, 조금씩 예수님을 닮게 해 주세요.", "금": "우리를 한 몸으로 부르신 하나님, 함께 성경을 읽는 친구들과 선생님들을 주셔서 감사합니다. 지친 사람에게는 새 힘을, 아픈 사람에게는 위로를 주세요. 저도 앞서가려고만 하지 않고 곁의 사람을 격려하며, 끝까지 함께 걷게 해 주세요.", "토": "쉼을 주시는 하나님, 한 주 동안 말씀으로 저를 먹이시고 지켜 주셔서 감사합니다. 분주했던 마음과 잘하지 못한 일들을 주님께 맡깁니다. 오늘은 평안히 쉬게 하시고, 내일은 부활하신 주님을 기뻐하며 온 마음으로 예배하게 해 주세요."};
-const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']], ['계정 삭제', ['설정에서 계정 삭제를 누릅니다.', '비밀번호를 적고 계정 삭제하기를 누릅니다. 로그인 화면에서는 이름도 함께 적습니다.', '이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워지며 되돌릴 수 없습니다.']]];
+const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']], ['계정 삭제', ['로그인한 뒤 설정에서 계정 삭제를 누릅니다.', '비밀번호를 적고 계정 삭제하기를 누릅니다.', '이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워지며 되돌릴 수 없습니다.']]];
 const HELLO = ['안녕하세요.', '여러분의 경건 생활을 돕기 위해 이 사이트를 만들었습니다.', '27년 한 해 하나님의 은혜가 충만하시길 기도합니다.'];
 for (const open of document.querySelectorAll('.guide, .about')) open.onclick = () => {
   const hi = open.classList.contains('about'), box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : '이용 방법');
@@ -215,9 +216,9 @@ function myPage(then) {
     pages = null; body.replaceChildren();
     if (r.error) { say.textContent = WORDS[r.error] || WORDS.net; return; }
     const staff = r.role !== 'student', clergy = r.role === 'clergy';
-    let role = null, setClass = null, room = null, shape = () => {};
+    let role = null, post = null, setClass = null, room = null, shape = () => {};
     if (clergy) { role = pick('직분'); pickOne(role, ['전도사', '강도사', '목사'].map(x => [x, x])); setOne(role, r.rank); }
-    else if (staff) { role = pick('직분'); pickOne(role, [['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], () => shape()); setOne(role, r.role); }
+    else if (staff) { role = pick('직분'); pickOne(role, [['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], () => shape()); setOne(role, r.role); post = pick('교사 직분'); post.className = 'three'; pickOne(post, POSTS); setOne(post, r.rank); }
     else body.append(el('p', 'fixed', '직분: 학생'));
     if (!clergy) {
       const part = el('div'), grade = el('div'), g = el('div', 'pick'), k = el('div', 'pick'); room = el('div');
@@ -225,7 +226,7 @@ function myPage(then) {
       const held = r.set && r.cls ? el('p', 'fixed', `담당하는 반: ${CLASSES[r.cls]}`) : null;
       if (held) part.append(held); else part.append(g, k);
       body.append(part); setClass = pickClass(grade, room); if (r.cls) setClass(r.cls);
-      shape = () => { part.hidden = staff && role.value === 'teacher'; }; shape();
+      shape = () => { part.hidden = staff && role.value === 'teacher'; if (post) post.parentNode.hidden = !part.hidden; }; shape();
     }
     const name = field('이름', { value: r.name, maxLength: 20, autocomplete: 'name' });
     const birth = field('생년월일', { inputMode: 'numeric', maxLength: 10, autocomplete: 'off', placeholder: r.birth ? '바꿀 때만 숫자 여덟 자리' : '숫자 여덟 자리' });
@@ -237,7 +238,7 @@ function myPage(then) {
     send.onclick = async () => {
       if (!old.value) { say.textContent = '지금 비밀번호를 적어 주세요.'; old.focus(); return; }
       send.disabled = true; say.textContent = '';
-      const set = { name: name.value, birth: birth.value.replace(/\D/g, ''), email: email.value.trim(), pw: fresh.value, cls: room ? room.value : '', role: staff && !clergy ? role.value : '', rank: clergy ? role.value : '' };
+      const set = { name: name.value, birth: birth.value.replace(/\D/g, ''), email: email.value.trim(), pw: fresh.value, cls: room ? room.value : '', role: staff && !clergy ? role.value : '', rank: clergy ? role.value : post && role.value === 'teacher' ? post.value : '' };
       if (birth.value.trim() && set.birth.length !== 8) { say.textContent = WORDS.birth; send.disabled = false; return; }
       try {
         const x = await api({ do: 'page', token: me.token, old: old.value, set });
@@ -248,29 +249,26 @@ function myPage(then) {
     };
   });
 }
-/* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다. 로그인 화면에서는 이름도 적습니다 */
+/* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다 */
 function quitting(about, then) {
   const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기'), line = el('div', 'secret'), look = el('button', '', '보기');
   pw.type = 'password'; pw.maxLength = 100; pw.autocapitalize = 'off'; pw.spellcheck = false; pw.setAttribute('autocorrect', 'off'); pw.autocomplete = 'current-password'; label.append(pw); line.append(label, look);
   look.type = 'button'; look.setAttribute('aria-pressed', false);
   look.onclick = () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; look.textContent = on ? '숨기기' : '보기'; look.setAttribute('aria-pressed', on); };
-  const who = el('input'), names = el('label', '', '이름'); who.maxLength = 20; who.autocomplete = 'name'; names.append(who);
   say.setAttribute('role', 'status'); send.type = close.type = 'button';
-  who.oninput = pw.oninput = () => { say.textContent = ''; };
+  pw.oninput = () => { say.textContent = ''; };
   close.onclick = () => box.close(); box.onclose = () => box.remove();
   send.onclick = async () => {
-    if (!me && !who.value.trim()) { say.textContent = '이름을 적어 주세요.'; return; }
     if (!pw.value) { say.textContent = PW.pw; return; }
     send.disabled = true;
     try {
-      const on = me || await api({ do: 'login', name: who.value, pw: pw.value });
-      const r = on.error ? on : await api({ do: 'quit', token: on.token, pw: pw.value });
-      if (r.ok) { names.remove(); line.remove(); say.remove(); send.remove(); box.children[1].textContent = '계정과 기록을 모두 지웠습니다.'; await then(on); return; }
-      say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, none: '가입한 이름을 찾지 못했습니다.', name: '가입한 이름을 찾지 못했습니다.', which: '같은 이름으로 가입한 직분이 여럿입니다. 지울 계정으로 로그인한 뒤 설정에서 지워 주세요.', auth: '나갔다가 다시 들어온 뒤 해 주세요.', last: '교역자가 한 명뿐이라 지울 수 없습니다. 다른 교역자를 먼저 허용해 주세요.' }[r.error] || '지우지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      const r = await api({ do: 'quit', token: me.token, pw: pw.value });
+      if (r.ok) { line.remove(); say.remove(); send.remove(); box.children[1].textContent = '계정과 기록을 모두 지웠습니다.'; await then(); return; }
+      say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, auth: '나갔다가 다시 들어온 뒤 해 주세요.', last: '교역자가 한 명뿐이라 지울 수 없습니다. 다른 교역자를 먼저 허용해 주세요.' }[r.error] || '지우지 못했습니다. 잠시 뒤 다시 해 주세요.';
     } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
     send.disabled = false;
   };
-  box.append(el('h2', '', '계정 삭제'), el('p', '', about + ' 이미 보낸 건의사항은 남습니다.'), ...(me ? [] : [names]), line, say, send, close);
+  box.append(el('h2', '', '계정 삭제'), el('p', '', about + ' 이미 보낸 건의사항은 남습니다.'), line, say, send, close);
   document.body.append(box); box.showModal();
 }
 /* 앱을 켜 둔 채 날이 바뀌면 오늘 날짜로 다시 엽니다 */

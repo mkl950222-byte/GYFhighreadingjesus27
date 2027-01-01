@@ -31,7 +31,7 @@ const store = () => { if (!me || me.token) keep.set('me', me); };
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
   email: '이메일 주소를 다시 확인해 주세요.', code: '확인 번호가 다릅니다.', late: '확인 번호를 다시 받아 주세요.', mailout: '지금은 메일을 보낼 수 없습니다. 내일 다시 하거나 건의사항으로 알려 주세요.',
-  ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.', rank: '전도사, 강도사, 목사 가운데 골라 주세요.',
+  ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.', kind: '담임 교사, 보조 교사, 교사 가운데 골라 주세요.', rank: '전도사, 강도사, 목사 가운데 골라 주세요.',
   cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.'
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
@@ -39,31 +39,35 @@ function askAgain() { fresh = ''; $('#go').textContent = { in: '들어가기', j
 /* 비밀번호 바꾸기: 생년월일이 맞는 본인만 바꿉니다. 생년월일을 받기 전에 가입한 사람은 이 기기에서 로그인한 적이 있는지나
    지금 비밀번호를 봅니다. 기기에는 이름 없이 확인용 번호만 남깁니다 */
 const knows = r => { const a = keep.get('own') || []; if (r.own && !a.includes(r.own)) keep.set('own', [...a, r.own].slice(-5)); };
-/* 로그인 화면(in)에는 이름과 비밀번호만 두고, 회원가입(join)과 비밀번호를 잊었을 때(lost)는 따로 엽니다. 로그인한 뒤에는 마이페이지에서 바꿉니다 */
+/* 로그인 화면(in)에는 이름과 비밀번호만 두고, 회원가입 화면을 가입(join)과 비밀번호 변경(lost) 두 탭으로 나눕니다. 로그인한 뒤에는 마이페이지에서도 바꿉니다 */
 let mode = 'in', lost = false, again = false;
 function setMode(to) {
   mode = to; lost = to === 'lost';
   const on = to !== 'in';
   $('#pw').value = $('#old').value = ''; see(false);
   $('#oldBox').hidden = $('#codeBox').hidden = true;
-  $('#lost').hidden = true;
-  $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
+  $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
   $('#signup').hidden = $('#toPrefs').hidden = on; $('#gate .head').classList.toggle('mid', on);
   $('#mailBox').hidden = $('#terms').hidden = to !== 'join';
+  $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
   classes();
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = { in: '비밀번호', join: '비밀번호 (숫자, 문자, 특수 기호)', lost: '새로 쓸 비밀번호' }[to];
   askAgain();
 }
+/* 선생님은 담임 교사, 보조 교사, 교사 가운데 하나를 더 고릅니다 */
+const roleOf = () => $('#role').value === 'staff' ? $('#kind').value : $('#role').value;
 function classes() {
-  $('#rankBox').hidden = mode !== 'join' || $('#role').value !== 'clergy';
-  const has = mode !== 'in' && !!$('#role').value && !alone($('#role').value);
+  $('#rankBox').hidden = mode !== 'join' || roleOf() !== 'clergy';
+  $('#postBox').hidden = mode !== 'join' || roleOf() !== 'teacher';
+  const has = mode !== 'in' && !!roleOf() && !alone(roleOf());
+  $('#kindBox').hidden = mode === 'in' || $('#role').value !== 'staff';
   $('#gradeBox').hidden = !has; $('#roomBox').hidden = !has || !$('#room').children.length;
 }
-$('#signup').onclick = () => { setMode('join'); scrollTo(0, 0); };
-$('#lost').onclick = () => { setMode('lost'); scrollTo(0, 0); };   // 비밀번호가 틀렸을 때만 보입니다
+$('#signup').onclick = $('#toJoin').onclick = () => { if (mode !== 'join') setMode('join'); scrollTo(0, 0); };
+$('#lost').onclick = () => { if (!lost) setMode('lost'); };
 $('#toLogin').onclick = () => { setMode('in'); scrollTo(0, 0); };
-const wrong = e => mode === 'in' && e === 'none' ? '가입한 이름을 찾지 못했습니다. 처음이라면 아래 회원가입을 눌러 주세요.' : e !== 'wrong' ? SAY[e] : mode === 'in' ? '비밀번호가 다릅니다.' : !lost ? '이미 가입한 이름입니다. 생년월일이나 비밀번호가 다릅니다.' : $('#oldBox').hidden ? '생년월일이 다릅니다.' : '생년월일이나 지금 비밀번호가 다릅니다.';
+const wrong = e => mode === 'in' && e === 'none' ? '가입한 이름을 찾지 못했습니다. 처음이라면 아래 회원가입을 눌러 주세요.' : e !== 'wrong' ? SAY[e] : mode === 'in' ? '비밀번호가 다릅니다. 잊었다면 회원가입에서 비밀번호 변경을 눌러 주세요.' : !lost ? '이미 가입한 이름입니다. 생년월일이나 비밀번호가 다릅니다. 잊었다면 비밀번호 변경을 눌러 주세요.' : $('#oldBox').hidden ? '생년월일이 다릅니다.' : '생년월일이나 지금 비밀번호가 다릅니다.';
 /* 이름과 비밀번호로 들어가기 */
 async function enter(name, pw, pick) {
   if (!pw) return say(SAY.pw, true);
@@ -74,7 +78,7 @@ async function enter(name, pw, pick) {
       say(''); $('#whichBox').hidden = false;
       $('#which').replaceChildren(...r.list.map(x => { const b = el('button', '', x.who); b.type = 'button'; b.onclick = () => enter(name, pw, x.id); return b; }));
       $('#which').children[0].focus();
-    } else if (!r.token) { say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true); $('#lost').hidden = r.error !== 'wrong'; }
+    } else if (!r.token) { say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true); }
     else welcome(r, !r.staff);
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
@@ -105,25 +109,28 @@ $('#see').onclick = () => see($('#pw').type === 'password');
 $('#agree').checked = keep.get('agree') === 3;   // 생년월일과 이메일까지 동의한 적이 있을 때만
 pickClass($('#grade'), $('#room'), startOver);
 const alone = role => role === 'clergy' || role === 'teacher';   // 맡은 반을 고르지 않는 직분
-pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], role => {
-  const has = !alone(role), mine = role === 'student';
+const roled = () => {
+  const role = roleOf(), has = !!role && !alone(role), mine = role === 'student';
   startOver();
   classes();
   $('#gradeName').textContent = mine ? '학년' : '담당하는 학년';
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
   $('#items').textContent = `직분, 이름, 생년월일, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 이메일(선택), 성경읽기 기록, 강의 들은 기록`;
-});
+};
+pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['staff', '선생님']], roled);
+pickOne($('#kind'), [['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], roled);
 pickOne($('#rank'), ['전도사', '강도사', '목사'].map(x => [x, x]), startOver);
+pickOne($('#post'), POSTS, startOver); setOne($('#post'), '');
 setMode('in');
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value, rank = role === 'clergy' && !lost ? $('#rank').value || '' : '';
+  const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = lost ? '' : role === 'clergy' ? $('#rank').value || '' : role === 'teacher' ? $('#post').value : '';
   if (mode === 'in') return enter(name, $('#pw').value);
   const birth = $('#birth').value.replace(/\D/g, '');
   const email = lost ? '' : $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
   again = false;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls, rank]);
-  const lack = !role ? 'role' : role === 'clergy' && !lost && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? $('#role').value ? 'kind' : 'role' : role === 'clergy' && !lost && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
@@ -755,9 +762,6 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
 $('#myPage').onclick = () => myPage(r => { me = { ...me, token: r.token, name: r.name }; store(); $('#me').textContent = me.name; later(0); });
 $('#toPrefs').onclick = () => $('#gatePrefs').showModal();
 $('#gatePrefsOff').onclick = () => $('#gatePrefs').close();
-$('#gateQuit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async on => {
-  const left = keep.get('left') || {}; delete left[on.token.split('.')[0]]; keep.set('left', left);
-});
 /* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
 if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();
