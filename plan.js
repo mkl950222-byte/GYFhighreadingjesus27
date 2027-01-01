@@ -68,6 +68,7 @@ async function bellOff() {
   keep.set('bell', null);
 }
 async function api(body) {
+  if (body.token === '' && typeof joining !== 'undefined' && joining) body = { ...body, token: (await joining).token };
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(body), credentials: 'omit' });
   if (!r.ok) throw new Error(r.status);
   return r.json();

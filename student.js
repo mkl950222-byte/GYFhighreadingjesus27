@@ -24,7 +24,9 @@ const sunKey = w => dayKey(sunday(w));
 const hasHeard = w => (me.heard || []).includes(sunKey(w)) || !!(me.hear || {})[sunKey(w)];
 const unheard = () => { const r = resting() ? DAYS.find(x => x.key === turn()).w : 0; return PLAN.flatMap(([week], w) => w < r && FILMS[week] && !hasHeard(w) ? [w] : []); };
 const canHear = w => free || sunKey(w) === day || unheard().includes(w);
-const store = () => keep.set('me', me);
+/* 새로 시작하면 저장되기를 기다리지 않고 먼저 엽니다. 그동안 보낼 것은 번호를 받은 뒤에 보냅니다 */
+let joining = null;
+const store = () => { if (!me || me.token) keep.set('me', me); };
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
@@ -75,23 +77,37 @@ $('#gate').onsubmit = async e => {
   say('잠시만 기다려 주세요.');
   try {
     if (lost) { await change(role, name, cls, pw); $('#go').disabled = false; return; }
-    const r = await api({ do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same });
+    const first = role === 'student' && fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same };
+    if (first) return begin(ask, name);
+    const r = await api(ask);
     if (r.fresh) {
       fresh = same;
       $('#go').textContent = '새로 시작하기';
-      say(`${r.who || `${CLASSES[cls]} ${name}`}, ${r.hold ? '출석부에 없는 이름이라 교역자가 허용해야 들어올 수 있습니다.' : '처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.'}`);
-    } else if (r.hold) {
-      fresh = ''; $('#go').textContent = '들어가기';
-      say('교역자의 허용을 기다리고 있습니다. 허용된 뒤 같은 이름과 비밀번호로 들어와 주세요.');
+      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false);
-      if (role === 'student') { me = { token: r.token, name: r.name, marks: r.marks, wait: {}, heard: r.heard, key: r.key }; store(); open(); }
+      if (role === 'student') { arrive(r); open(); }
       else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
 };
+
+function arrive(r) {
+  me = { ...(me || { wait: {} }), token: r.token, name: r.name, marks: r.marks, heard: r.heard, key: r.key };
+  if (r.day) { day = r.day; free = !!r.open; }
+  if (r.bell) keep.set('bellkey', r.bell);
+  store(); ahead();
+}
+function begin(ask, name) {
+  const mine = me = { token: '', name, marks: [], wait: {} };
+  const job = joining = api(ask).then(r => { if (!r.token) throw r.error || 'server'; return r; });
+  keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false); $('#go').disabled = false; open();
+  job.then(r => { if (me !== mine) return; arrive(r); $('#me').textContent = me.name; if ($('#day').hidden) draw(); if (unsent(me)) later(0); },
+    e => { if (me !== mine) return; me = null; location.hash = ''; open(); say(SAY[e] || '시작하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.', true); })
+    .finally(() => { if (joining === job) joining = null; });
+}
 
 /* 월별 화면 */
 function open() {
@@ -594,7 +610,7 @@ function count() {
 function note(t) { $('#note').textContent = t; $('#note').hidden = !t; }
 function later(ms) { clearTimeout(timer); timer = setTimeout(sync, ms); }
 async function sync() {
-  if (!me || busy) return;
+  if (!me || busy || !me.token) return;
   const who = me, set = { ...me.wait }, heard = { ...me.hear }, any = unsent(me);
   busy = true;
   try {
