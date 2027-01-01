@@ -1,4 +1,4 @@
-let me = keep.get('staff'), people = null, team = [], view = { '#join': 'join', '#prefs': 'prefs' }[location.hash] || 'read', whose = 'kids', shut = false, chief = false, month = FIRST_MONTH, picked = null;
+let me = keep.get('staff'), people = null, team = [], view = { '#join': 'join', '#prefs': 'prefs', '#award': 'award' }[location.hash] || 'read', whose = 'kids', shut = false, chief = false, month = FIRST_MONTH, picked = null;
 
 const SAY = {
   ...PW, name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.',
@@ -48,7 +48,7 @@ const made = new Map();   // 한 번 그린 표는 두었다가 다시 씁니다
 function put(r) {
   data = r; made.clear();
   $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)));
-  best(r.top || []); team = r.staff; chief = r.all;
+  awards(); team = r.staff; chief = r.all;
   people = r.people.map(p => ({ ...p, on: new Set(p.marks), ear: new Set(p.heard || []) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   draw();
 }
@@ -94,17 +94,30 @@ function ask(w) {
   return row;
 }
 
-/* 연말 1, 2, 3등 */
-function best(top) {
-  $('#top').hidden = !top.length;
-  if (!top.length) return $('#top').replaceChildren();
-  const list = el('ol');
-  for (const p of top) {
-    const row = el('li');
-    row.append(el('b', '', p.rank + '등'), el('strong', '', p.name), el('span', '', CLASSES[p.cls]), el('i', '', p.days + '일'));
-    list.append(row);
+/* 시상: 연말에만 탭이 나옵니다. 동점인 학생은 같은 등수에 함께 놓습니다 */
+function awards() {
+  const on = !!(data && data.top || []).length, far = frame && frame.contentDocument && frame.contentDocument.querySelector('#toAward');
+  $('#views [data-v=award]').hidden = !on; if (far) far.hidden = !on;
+  if (!on && data && view === 'award') { view = 'read'; history.replaceState(null, '', location.pathname); }
+}
+function award() {
+  const box = el('div', 'award');
+  if (data.demo) box.append(el('p', 'demo', '미리 보는 화면입니다. 실제 학생이 아니며, 1월 10일 0시에 사라졌다가 연말에 실제 결과로 나옵니다.'));
+  for (const n of [1, 2, 3]) {
+    const list = data.top.filter(p => p.rank === n), ul = el('ul');
+    if (!list.length) continue;
+    for (const p of list) {
+      const row = el('li'), who = el('div'), all = el('div', 'all');
+      who.append(el('strong', '', p.name), el('span', '', CLASSES[p.cls]));
+      all.append(el('b', '', String(p.days + p.heard)), el('span', '', `말씀 ${p.days}일, 강의 ${p.heard}회`));
+      row.append(who, all); ul.append(row);
+    }
+    const part = el('section', 'rank' + n), head = el('h2', '', n + '등');
+    if (list.length > 1) head.append(el('small', '', `동점 ${list.length}명`));
+    part.append(head, ul); box.append(part);
   }
-  $('#top').replaceChildren(el('h2', '', '2027 성경읽기 1, 2, 3등'), list, el('p', '', `전체 ${DAYS.length}일 가운데 읽은 날 수입니다. 날 수가 같으면 같은 등수입니다.`));
+  box.append(el('p', 'how-so', '말씀을 읽은 날과 강의를 들은 횟수를 더한 결과입니다.'));
+  $('#box').replaceChildren(box);
 }
 
 /* 읽기 기록과 가입 현황 */
@@ -157,8 +170,14 @@ function draw() {
   for (const b of document.querySelectorAll('#views [data-v]')) b.setAttribute('aria-pressed', b.dataset.v === view);
   $('#app').classList.toggle('setting', view === 'prefs');
   if (view === 'prefs') return paging();
-  $('#months').hidden = view === 'join';
-  $('#who').hidden = view === 'join' || !people;
+  $('#months').hidden = view !== 'read';
+  $('#who').hidden = view !== 'read' || !people;
+  if (view === 'award') {
+    $('#waiting').hidden = true; $('#month').textContent = '2027 시상'; $('#people').textContent = '';
+    if (people) award();
+    return;
+  }
+  $('#waiting').hidden = false;
   if (view === 'join') {
     $('#month').textContent = '학생 가입';
     $('#people').textContent = people ? `${people.filter(p => p.at).length} / ${people.length}명` : '';
@@ -171,7 +190,6 @@ function draw() {
   $('#mineName').textContent = chief ? '교역자' : '선생님';
   for (const b of $('#who').children) b.setAttribute('aria-pressed', b.dataset.w === whose);
   $('#waiting').hidden = self;
-  $('#top').hidden = self || !$('#top').children.length;
   if (self) return mine(list);
   $('#month').textContent = `${month}월`;
   $('#people').textContent = people ? `${people.length}명` : '';

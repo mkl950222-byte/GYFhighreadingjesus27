@@ -129,14 +129,21 @@ main .foot button { flex: 0 1 38%; }
 .how .solid { margin-top: 22px; }
 dialog textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #aeb7c2; border-radius: 4px; font: inherit; font-size: 17px; line-height: 1.5; color: var(--ink); resize: none; outline: 0; }
 dialog textarea:focus, dialog textarea:focus-visible { outline: 0; border-color: var(--navy); }
-.top { max-width: 440px; margin: 14px 0 24px; padding: 18px 20px 14px; background: var(--tint); border-top: 2px solid var(--navy); }
-.top h2 { font-size: 17px; }
-.top ol { list-style: none; padding: 0; margin: 8px 0; }
-.top li { display: grid; grid-template-columns: 44px auto 1fr auto; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.top b { color: var(--navy); }
-.top strong { font-size: 17px; }
-.top span, .top p { font-size: 13.5px; color: var(--sub); }
-.top i { font-style: normal; font-weight: 700; }
+.award { max-width: 560px; }
+@media (max-width: 599px) { .award { padding: 0 18px; } .award .demo { margin-left: -18px; margin-right: -18px; padding: 12px 18px; } }
+.award section { margin: 16px 0 30px; }
+.award h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 10px; font-size: 19px; color: var(--navy); border-bottom: 1px solid var(--navy); }
+.award .rank1 h2 { font-size: 26px; border-bottom-width: 2px; }
+.award h2 small { font-size: 13.5px; font-weight: 400; color: var(--sub); }
+.award ul { list-style: none; margin: 0; padding: 0; }
+.award li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.award strong { display: block; font-size: 18px; }
+.award .rank1 strong { font-size: 22px; }
+.award li span { font-size: 13.5px; color: var(--sub); }
+.award .all { text-align: right; }
+.award .all b { display: block; font-size: 20px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.award .demo { margin: 0 0 22px; padding: 12px 14px; font-size: 14px; line-height: 1.6; word-break: keep-all; background: var(--tint); }
+.award .how-so { font-size: 13.5px; color: var(--sub); }
 dialog .line { width: 100%; height: 48px; border: 1px solid var(--navy); border-radius: 4px; color: var(--navy); font-weight: 700; }
 .joined { max-width: 560px; padding: 0 18px; }
 .joined h2 { font-size: 15px; color: var(--navy); padding: 20px 0 8px; border-bottom: 1.5px solid var(--navy); }
@@ -327,3 +334,6 @@ html.under { overflow: hidden; }
 .six .film-day.did { background: #4f86b8; border-color: #4f86b8; }
 .six .film-day.did small { color: #fff; }
 td i.ear { border-radius: 3px; background: #4f86b8; }
+/* 시상 탭까지 여섯 칸이 될 때 */
+@media (max-width: 420px) { #views:has([data-v=award]:not([hidden])), #staffPages:has(#toAward:not([hidden])) { gap: 0 5px; padding-left: 12px; padding-right: 12px; font-size: 14px; letter-spacing: -.045em; } }
+@media (max-width: 345px) { #views:has([data-v=award]:not([hidden])) .install, #staffPages:has(#toAward:not([hidden])) .install { display: none; } }

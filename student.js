@@ -183,6 +183,7 @@ function open() {
   if (staff && staff.token && !host) return location.replace('staff.html' + (reading ? '#read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : /open=today/.test(location.search) ? '/' + TODAY.replace('/', '-') : '') : ''));
   $('#gate').hidden = !!me;
   $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff; $('#staffPages').children[2].hidden = !!staff && solo(staff);
+  $('#toAward').hidden = !((keep.get('seen') || {}).top || []).length;
   $('#app').hidden = !me;
   if (me) { $('#me').textContent = me.name; draw(); }
   showDay();
