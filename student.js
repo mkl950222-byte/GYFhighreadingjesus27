@@ -31,7 +31,7 @@ const store = () => { if (!me || me.token) keep.set('me', me); };
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
   email: '이메일 주소를 다시 확인해 주세요.', code: '확인 번호가 다릅니다.', late: '확인 번호를 다시 받아 주세요.', mailout: '지금은 메일을 보낼 수 없습니다. 내일 다시 하거나 건의사항으로 알려 주세요.',
-  ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
+  ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.', rank: '전도사, 강도사, 목사 가운데 골라 주세요.',
   cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.'
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
@@ -56,6 +56,7 @@ function setMode(to) {
   askAgain();
 }
 function classes() {
+  $('#rankBox').hidden = mode !== 'join' || $('#role').value !== 'clergy';
   const has = mode !== 'in' && !!$('#role').value && !alone($('#role').value);
   $('#gradeBox').hidden = !has; $('#roomBox').hidden = !has || !$('#room').children.length;
 }
@@ -112,28 +113,29 @@ pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '�
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
   $('#items').textContent = `직분, 이름, 생년월일, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 이메일(선택), 성경읽기 기록, 강의 들은 기록`;
 });
+pickOne($('#rank'), ['전도사', '강도사', '목사'].map(x => [x, x]), startOver);
 setMode('in');
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value;
+  const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value, rank = role === 'clergy' && !lost ? $('#rank').value || '' : '';
   if (mode === 'in') return enter(name, $('#pw').value);
   const birth = $('#birth').value.replace(/\D/g, '');
   const email = lost ? '' : $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
   again = false;
-  const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
+  const pw = $('#pw').value, same = JSON.stringify([name, role, cls, rank]);
+  const lack = !role ? 'role' : role === 'clergy' && !lost && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
     if (lost) { await change(role, name, cls, pw, birth, code); $('#go').disabled = false; return; }
-    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, birth, email, agree: true, create: fresh === same };
+    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, rank, name, cls, pw, birth, email, agree: true, create: fresh === same };
     if (first) return begin(ask, role === 'student' ? name : called, role !== 'student');
     const r = await api(ask);
     if (r.fresh) {
       fresh = same; called = r.who || name;
       $('#go').textContent = '새로 시작하기';
-      say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
+      say(`${r.who || `${name}(${CLASSES[cls]})`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
       keep.set('agree', 3); welcome(r, role === 'student');
@@ -502,7 +504,7 @@ function beside(lists, names) {
   return out;
 }
 const chapter = (b, c) => /^[\dA-Z]/.test(b) ? `${b} ${c}` : `${b} ${c}${b === '시편' ? '편' : '장'}`;
-/* 읽은 뒤에 드리는 기도. 글은 mk.py 가 pray/ 에서 가져옵니다 */
+/* 해설과 적용 아래에 두는 기도. 글은 mk.py 가 pray/ 에서 가져옵니다 */
 const prayer = t => [el('h2', '', '기도'), el('p', '', t), el('p', '', '예수님의 이름으로 기도합니다. 아멘.')];
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
@@ -511,8 +513,7 @@ function fill(x, data) {
     b.onclick = () => { tab = b.dataset.v; fill(x, data); scrollTo(0, 0); };
   }
   box.replaceChildren(); page = null; $('#day').classList.remove('booked');
-  if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); return; }
-  const pray = el('section', 'pray'); if (data.p) pray.append(...prayer(data.p));
+  if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); if (data.p) { const pray = el('section', 'pray'); pray.append(...prayer(data.p)); box.append(pray); } return; }
   const text = el('div', 'text'), bar = el('div', 'bibles'), day = x.key.replace('/', '-');
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '성경 고르기');
   let turn = 0;
@@ -527,7 +528,7 @@ function fill(x, data) {
       if (now !== turn) return;
       const nodes = on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0]);
       page = at => lay(box, text, done, nodes, at);
-      page(0); done.onclick = () => typing(x.key, lists[0], () => { paint(); pray.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'end' }); });
+      page(0); done.onclick = () => typing(x.key, lists[0], paint);
     } catch {
       clearTimeout(slow);
       if (now !== turn) return;
@@ -547,9 +548,9 @@ function fill(x, data) {
     };
     bar.append(b);
   }
-  const paint = () => { const on = marks().has(x.key); pray.hidden = !on || !data.p; $('#day').classList.toggle('prayed', !pray.hidden); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
+  const paint = () => { const on = marks().has(x.key); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
   done.type = 'button';
-  paint(); box.append(bar, text, done, pray); draw();
+  paint(); box.append(bar, text, done); draw();
 }
 /* 태블릿과 펼친 폴드에서는 두 쪽을 나란히 놓고 책장처럼 넘깁니다. 휴대폰과 컴퓨터는 아래로 읽습니다 */
 const wide = matchMedia('(min-width: 600px) and (min-height: 480px) and (pointer: coarse)');

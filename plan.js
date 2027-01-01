@@ -39,7 +39,7 @@ function pickClass(grade, room, on) {
 /* 표시한 날: 저장된 것에 아직 보내지 못한 것을 더합니다 */
 const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
 /* 교사는 본인 기록만 봅니다 */
-const solo = s => /^교사 /.test(s.who);
+const solo = s => /^교사 |[(]교사[)]$/.test(s.who);
 /* 강의가 있는 주일 */
 const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
 const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
