@@ -39,18 +39,18 @@ function askAgain() { fresh = ''; $('#go').textContent = { in: '들어가기', j
 /* 비밀번호 바꾸기: 생년월일이 맞는 본인만 바꿉니다. 생년월일을 받기 전에 가입한 사람은 이 기기에서 로그인한 적이 있는지나
    지금 비밀번호를 봅니다. 기기에는 이름 없이 확인용 번호만 남깁니다 */
 const knows = r => { const a = keep.get('own') || []; if (r.own && !a.includes(r.own)) keep.set('own', [...a, r.own].slice(-5)); };
-/* 로그인 화면(in)에는 이름과 비밀번호만 두고, 회원가입 화면을 가입(join)과 비밀번호 변경(lost) 두 탭으로 나눕니다 */
+/* 로그인 화면(in)에는 이름과 비밀번호만 두고, 회원가입(join)과 비밀번호를 잊었을 때(lost)는 따로 엽니다. 로그인한 뒤에는 마이페이지에서 바꿉니다 */
 let mode = 'in', lost = false, again = false;
 function setMode(to) {
   mode = to; lost = to === 'lost';
   const on = to !== 'in';
   $('#pw').value = $('#old').value = ''; see(false);
   $('#oldBox').hidden = $('#codeBox').hidden = true;
-  $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
+  $('#lost').hidden = true;
+  $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
   $('#signup').hidden = $('#toPrefs').hidden = on; $('#gate .head').classList.toggle('mid', on);
   $('#mailBox').hidden = $('#terms').hidden = to !== 'join';
   classes();
-  $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = { in: '비밀번호', join: '비밀번호 (숫자, 문자, 특수 기호)', lost: '새로 쓸 비밀번호' }[to];
   askAgain();
@@ -60,10 +60,10 @@ function classes() {
   const has = mode !== 'in' && !!$('#role').value && !alone($('#role').value);
   $('#gradeBox').hidden = !has; $('#roomBox').hidden = !has || !$('#room').children.length;
 }
-$('#signup').onclick = $('#toJoin').onclick = () => { if (mode !== 'join') setMode('join'); scrollTo(0, 0); };
-$('#lost').onclick = () => { if (!lost) setMode('lost'); };
+$('#signup').onclick = () => { setMode('join'); scrollTo(0, 0); };
+$('#lost').onclick = () => { setMode('lost'); scrollTo(0, 0); };   // 비밀번호가 틀렸을 때만 보입니다
 $('#toLogin').onclick = () => { setMode('in'); scrollTo(0, 0); };
-const wrong = e => mode === 'in' && e === 'none' ? '가입한 이름을 찾지 못했습니다. 처음이라면 아래 회원가입을 눌러 주세요.' : e !== 'wrong' ? SAY[e] : mode === 'in' ? '비밀번호가 다릅니다. 잊었다면 회원가입에서 비밀번호 변경을 눌러 주세요.' : !lost ? '이미 가입한 이름입니다. 생년월일이나 비밀번호가 다릅니다. 잊었다면 비밀번호 변경을 눌러 주세요.' : $('#oldBox').hidden ? '생년월일이 다릅니다.' : '생년월일이나 지금 비밀번호가 다릅니다.';
+const wrong = e => mode === 'in' && e === 'none' ? '가입한 이름을 찾지 못했습니다. 처음이라면 아래 회원가입을 눌러 주세요.' : e !== 'wrong' ? SAY[e] : mode === 'in' ? '비밀번호가 다릅니다.' : !lost ? '이미 가입한 이름입니다. 생년월일이나 비밀번호가 다릅니다.' : $('#oldBox').hidden ? '생년월일이 다릅니다.' : '생년월일이나 지금 비밀번호가 다릅니다.';
 /* 이름과 비밀번호로 들어가기 */
 async function enter(name, pw, pick) {
   if (!pw) return say(SAY.pw, true);
@@ -74,7 +74,7 @@ async function enter(name, pw, pick) {
       say(''); $('#whichBox').hidden = false;
       $('#which').replaceChildren(...r.list.map(x => { const b = el('button', '', x.who); b.type = 'button'; b.onclick = () => enter(name, pw, x.id); return b; }));
       $('#which').children[0].focus();
-    } else if (!r.token) say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
+    } else if (!r.token) { say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true); $('#lost').hidden = r.error !== 'wrong'; }
     else welcome(r, !r.staff);
   } catch { say('인터넷 연결을 확인하고 다시 해 주세요.', true); }
   $('#go').disabled = false;
@@ -729,7 +729,7 @@ document.addEventListener('visibilitychange', () => {
 const go = v => host ? host.showTab(v) : joining ? want = v : location.href = 'staff.html#' + v;
 if (host) $('#staffPages .install').onclick = () => { $('#staffPages .install').hidden = true; host.document.querySelector('#views .install').click(); };
 /* 성경 읽기와 설정 */
-[...document.querySelectorAll('#pages [aria-pressed]')].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
+[...document.querySelectorAll('#pages [aria-pressed]')].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); if (i === 1) paging(); scrollTo(0, 0); }; });
 $('#me').onclick = () => { $('#outName').textContent = me.name; $('#out').showModal(); };
 $('#stay').onclick = () => $('#out').close();
 $('#leave').onclick = async () => {
@@ -752,6 +752,7 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
   bye(true);
   if (keep.get('bell')) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
 });
+$('#myPage').onclick = () => myPage(r => { me = { ...me, token: r.token, name: r.name }; store(); $('#me').textContent = me.name; later(0); });
 $('#toPrefs').onclick = () => $('#gatePrefs').showModal();
 $('#gatePrefsOff').onclick = () => $('#gatePrefs').close();
 $('#gateQuit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async on => {

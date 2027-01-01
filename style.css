@@ -33,9 +33,6 @@ main, .bar { max-width: 560px; margin: 0 auto; padding: 0 18px; }
 .terms strong { color: var(--ink); }
 .gate .agree { display: flex; align-items: center; gap: 10px; min-height: 46px; margin: 4px 0 0; font-size: 16px; color: var(--ink); }
 .gate .agree input { width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
-.modes { display: flex; margin: -12px 0 24px; border-bottom: 1px solid var(--line); }
-.modes button { flex: 1; height: 46px; font-size: 16px; color: var(--sub); border-bottom: 3px solid transparent; }
-.modes button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--navy); }
 .gate .picks { display: grid; }
 .gate .picks button { min-height: 50px; height: auto; }
 .lost { height: 48px; margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--navy); }
@@ -227,6 +224,8 @@ main, .bar, .tabs, .months { padding-left: max(18px, env(safe-area-inset-left));
 .how .hello { font-size: 17px; line-height: 1.85; margin-bottom: 12px; word-break: keep-all; }
 .head.mid { justify-content: center; }
 .head.mid h1 { text-align: center; }
+dialog.mine .fixed { font-size: 15px; color: var(--sub); }
+dialog.mine input::placeholder { font-size: 15px; color: #8a94a1; }
 #gatePrefs .set { padding: 0; margin: 0 0 22px; }
 #gatePrefs h2 { outline: 0; }
 .pray { margin-top: 30px; padding: 20px 20px 22px; background: var(--tint); border-top: 2px solid var(--navy); }

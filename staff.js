@@ -156,7 +156,7 @@ function mine(list) {
 function draw() {
   for (const b of document.querySelectorAll('#views [data-v]')) b.setAttribute('aria-pressed', b.dataset.v === view);
   $('#app').classList.toggle('setting', view === 'prefs');
-  if (view === 'prefs') return;
+  if (view === 'prefs') return paging();
   $('#months').hidden = view === 'join';
   $('#who').hidden = view === 'join' || !people;
   if (view === 'join') {
@@ -255,6 +255,12 @@ $('#leave').onclick = async () => {
   if (keep.get('bell')) try { await bellOff(true); } catch { return note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
   leave();
 };
+$('#myPage').onclick = () => myPage(r => {
+  const m = own(me); me = { ...me, token: r.token, who: r.who };
+  keep.set('staff', me); keep.set('me', { ...m, token: r.token, name: r.who });
+  if (frame) { frame.remove(); frame = null; }
+  people = null; data = null; keep.set('seen', null); open(); load(); ready();
+});
 $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
   const bell = keep.get('bell');
   if (bell) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}

@@ -199,6 +199,55 @@ for (const open of document.querySelectorAll('.refs')) open.onclick = () => {
   for (const v in BIBLES) box.append(el('h3', '', BIBLES[v][0]), el('p', '', BIBLES[v][1]));
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
 };
+/* 마이페이지: 본인의 정보와 비밀번호를 바꿉니다. 설정 탭을 열 때 미리 받아 둡니다 */
+let pages = null;
+function paging() { if (me && (!pages || pages.token !== me.token)) pages = { token: me.token, job: api({ do: 'page', token: me.token }).catch(() => ({ error: 'net' })) }; return pages && pages.job; }
+function myPage(then) {
+  const box = el('dialog', 'mine'), body = el('div'), say = el('p', 'bad'), send = el('button', 'solid', '저장'), close = el('button', 'plain', '닫기'), top = el('h2', '', '마이페이지');
+  const field = (name, o) => { const l = el('label', '', name), i = Object.assign(el('input'), { maxLength: 100, spellcheck: false, autocapitalize: 'off', ...o }); l.append(i); body.append(l); return i; };
+  const pick = (name, hide) => { const p = el('div', 'pick'), d = el('div'); p.append(el('span', '', name), d); p.hidden = !!hide; body.append(p); return d; };
+  const WORDS = { ...PW, wrong: '지금 비밀번호가 다릅니다.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', cls: '학년과 반을 골라 주세요.', birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', email: '이메일 주소를 다시 확인해 주세요.', same: '같은 이름으로 가입한 사람이 이미 있습니다.', auth: '나갔다가 다시 들어온 뒤 해 주세요.', net: '인터넷 연결을 확인하고 다시 해 주세요.' };
+  top.tabIndex = -1; top.autofocus = true; say.setAttribute('role', 'status'); send.type = close.type = 'button'; send.hidden = true;
+  body.append(el('p', '', '불러오고 있습니다.'));
+  close.onclick = () => box.close(); box.onclose = () => box.remove();
+  box.append(top, body, say, send, close); document.body.append(box); box.showModal();
+  paging().then(r => {
+    pages = null; body.replaceChildren();
+    if (r.error) { say.textContent = WORDS[r.error] || WORDS.net; return; }
+    const staff = r.role !== 'student', clergy = r.role === 'clergy';
+    let role = null, setClass = null, room = null, shape = () => {};
+    if (clergy) { role = pick('직분'); pickOne(role, ['전도사', '강도사', '목사'].map(x => [x, x])); setOne(role, r.rank); }
+    else if (staff) { role = pick('직분'); pickOne(role, [['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], () => shape()); setOne(role, r.role); }
+    else body.append(el('p', 'fixed', '직분: 학생'));
+    if (!clergy) {
+      const part = el('div'), grade = el('div'), g = el('div', 'pick'), k = el('div', 'pick'); room = el('div');
+      g.append(el('span', '', staff ? '담당하는 학년' : '학년'), grade); k.append(el('span', '', staff ? '담당하는 반' : '반'), room);
+      const held = r.set && r.cls ? el('p', 'fixed', `담당하는 반: ${CLASSES[r.cls]}`) : null;
+      if (held) part.append(held); else part.append(g, k);
+      body.append(part); setClass = pickClass(grade, room); if (r.cls) setClass(r.cls);
+      shape = () => { part.hidden = staff && role.value === 'teacher'; }; shape();
+    }
+    const name = field('이름', { value: r.name, maxLength: 20, autocomplete: 'name' });
+    const birth = field('생년월일', { inputMode: 'numeric', maxLength: 10, autocomplete: 'off', placeholder: r.birth ? '바꿀 때만 숫자 여덟 자리' : '숫자 여덟 자리' });
+    const email = field('이메일', { value: r.email, inputMode: 'email', autocomplete: 'email', placeholder: '적지 않아도 됩니다' });
+    const fresh = field('새 비밀번호', { type: 'password', autocomplete: 'new-password', placeholder: '바꿀 때만 적습니다' });
+    const old = field('지금 비밀번호', { type: 'password', autocomplete: 'current-password', placeholder: '저장하려면 적어 주세요' });
+    body.oninput = () => { say.textContent = ''; };
+    send.hidden = false; box.scrollTop = 0;
+    send.onclick = async () => {
+      if (!old.value) { say.textContent = '지금 비밀번호를 적어 주세요.'; old.focus(); return; }
+      send.disabled = true; say.textContent = '';
+      const set = { name: name.value, birth: birth.value.replace(/\D/g, ''), email: email.value.trim(), pw: fresh.value, cls: room ? room.value : '', role: staff && !clergy ? role.value : '', rank: clergy ? role.value : '' };
+      if (birth.value.trim() && set.birth.length !== 8) { say.textContent = WORDS.birth; send.disabled = false; return; }
+      try {
+        const x = await api({ do: 'page', token: me.token, old: old.value, set });
+        if (x.ok) { body.replaceChildren(el('p', '', '저장했습니다.')); send.remove(); then(x); return; }
+        say.textContent = WORDS[x.error] || '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      } catch { say.textContent = WORDS.net; }
+      send.disabled = false;
+    };
+  });
+}
 /* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다. 로그인 화면에서는 이름도 적습니다 */
 function quitting(about, then) {
   const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기'), line = el('div', 'secret'), look = el('button', '', '보기');
