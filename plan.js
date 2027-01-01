@@ -168,7 +168,7 @@ setTimeout(async () => { for (const m of keep.get('mails') || []) try { await po
 const told = new Set();
 function oops(e) {
   const x = e.reason || e.error || e, text = String(x && x.stack || e.message || x).slice(0, 600);
-  if (told.has(text) || told.size > 2 || /Failed to fetch|Load failed|NetworkError|AbortError|extension:|ResizeObserver/i.test(text)) return;
+  if (window.stale || told.has(text) || told.size > 2 || /Failed to fetch|Load failed|NetworkError|AbortError|extension:|ResizeObserver/i.test(text)) return;
   told.add(text);
   api({ do: 'oops', text, page: location.pathname.split('/').pop() || 'index.html', phone: navigator.userAgent }).catch(() => {});
 }
