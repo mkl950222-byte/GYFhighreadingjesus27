@@ -30,6 +30,7 @@ const store = () => { if (!me || me.token) keep.set('me', me); };
 
 /* 들어가기: 학생은 읽기표로, 교역자와 선생님은 기록 화면으로 */
 const SAY = {
+  email: '이메일 주소를 다시 확인해 주세요.', code: '확인 번호가 다릅니다.', late: '확인 번호를 다시 받아 주세요.', mailout: '지금은 메일을 보낼 수 없습니다. 내일 다시 하거나 건의사항으로 알려 주세요.',
   ...PW, birth: '생년월일을 숫자 여덟 자리로 적어 주세요.', old: '지금 비밀번호를 적어 주세요.', name: '이름은 한글이나 영어로 두 글자 이상 적어 주세요.', role: '직분을 골라 주세요.',
   cls: '학년과 반을 골라 주세요.', none: '가입한 기록을 찾지 못했습니다. 직분과 이름, 반을 확인해 주세요.'
 };
@@ -38,9 +39,9 @@ function askAgain() { fresh = ''; $('#go').textContent = lost ? '비밀번호 �
 /* 비밀번호 바꾸기: 생년월일이 맞는 본인만 바꿉니다. 생년월일을 받기 전에 가입한 사람은 이 기기에서 로그인한 적이 있는지나
    지금 비밀번호를 봅니다. 기기에는 이름 없이 확인용 번호만 남깁니다 */
 const knows = r => { const a = keep.get('own') || []; if (r.own && !a.includes(r.own)) keep.set('own', [...a, r.own].slice(-5)); };
-let lost = false;
+let lost = false, again = false;
 function setLost(on) {
-  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = true;
+  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = $('#codeBox').hidden = true; $('#mailBox').hidden = on;
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = on ? '새로 쓸 비밀번호' : '비밀번호 (숫자, 문자, 특수 기호)';
   $('#terms').hidden = on;
@@ -49,20 +50,25 @@ function setLost(on) {
 }
 $('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름, 생년월일을 적고 새로 쓸 비밀번호를 정해 주세요.'); };
 const wrong = e => e !== 'wrong' ? SAY[e] : !lost ? '생년월일이나 비밀번호가 다릅니다. 잊었다면 비밀번호 바꾸기를 눌러 주세요.' : $('#oldBox').hidden ? '생년월일이 다릅니다.' : '생년월일이나 지금 비밀번호가 다릅니다.';
-async function change(role, name, cls, pw, birth) {
-  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [] });
+async function change(role, name, cls, pw, birth, code) {
+  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [], code });
+  if (r.error === 'mail') {
+    $('#codeBox').hidden = false; $('#code').value = ''; $('#code').focus();
+    return say(r.soon ? `조금 전에 ${r.to} 주소로 보냈습니다. 스팸함도 확인해 주세요.` : `${r.to} 주소로 확인 번호를 보냈습니다. 10분 안에 적어 주세요.`);
+  }
   if (r.error === 'need') { $('#oldBox').hidden = false; $('#old').focus(); return say('이 기기에서는 본인인지 알 수 없습니다. 지금 비밀번호도 적어 주세요.', true); }
   if (r.error) return say(wrong(r.error) || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
   setLost(false);
   say('비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.');
 }
 /* 이름이나 생년월일이 바뀌면 처음부터, 비밀번호만 고치면 물어본 칸은 그대로 둡니다 */
-const startOver = () => { if (lost) $('#oldBox').hidden = true; askAgain(); };
+const startOver = () => { if (lost) $('#oldBox').hidden = $('#codeBox').hidden = true; askAgain(); };
 $('#name').oninput = $('#birth').oninput = startOver;
-$('#pw').oninput = $('#old').oninput = () => lost ? say('') : askAgain();
+$('#resend').onclick = () => { $('#code').value = ''; again = true; $('#gate').requestSubmit(); };
+$('#pw').oninput = $('#old').oninput = $('#code').oninput = $('#email').oninput = () => lost ? say('') : askAgain();
 function see(on) { $('#pw').type = $('#old').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }
 $('#see').onclick = () => see($('#pw').type === 'password');
-$('#agree').checked = keep.get('agree') === 2;   // 생년월일까지 동의한 적이 있을 때만
+$('#agree').checked = keep.get('agree') === 3;   // 생년월일과 이메일까지 동의한 적이 있을 때만
 pickClass($('#grade'), $('#room'), startOver);
 const alone = role => role === 'clergy' || role === 'teacher';   // 맡은 반을 고르지 않는 직분
 pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], role => {
@@ -78,14 +84,16 @@ $('#gate').onsubmit = async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value;
   const birth = $('#birth').value.replace(/\D/g, '');
+  const email = lost ? '' : $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
+  again = false;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
   try {
-    if (lost) { await change(role, name, cls, pw, birth); $('#go').disabled = false; return; }
-    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, birth, agree: true, create: fresh === same };
+    if (lost) { await change(role, name, cls, pw, birth, code); $('#go').disabled = false; return; }
+    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, birth, email, agree: true, create: fresh === same };
     if (first) return begin(ask, role === 'student' ? name : called, role !== 'student');
     const r = await api(ask);
     if (r.fresh) {
@@ -94,7 +102,7 @@ $('#gate').onsubmit = async e => {
       say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(wrong(r.error) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
-      knows(r); keep.set('agree', 2); askAgain(); $('#pw').value = $('#birth').value = ''; see(false);
+      knows(r); keep.set('agree', 3); askAgain(); $('#pw').value = $('#birth').value = $('#email').value = ''; see(false);
       if (role === 'student') { arrive(r); open(); }
       else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
@@ -115,7 +123,7 @@ function begin(ask, name, lead) {
   staff = lead ? { who: name } : null; want = '';
   const mine = me = { token: '', name, marks: [], wait: {} };
   const job = joining = api(ask).then(r => { if (!r.token) throw r.error || 'server'; return r; });
-  keep.set('agree', 2); askAgain(); $('#pw').value = $('#birth').value = ''; see(false); $('#go').disabled = false; open();
+  keep.set('agree', 3); askAgain(); $('#pw').value = $('#birth').value = $('#email').value = ''; see(false); $('#go').disabled = false; open();
   job.then(r => { if (me !== mine) return;
     knows(r);
     if (lead) {
