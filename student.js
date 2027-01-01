@@ -9,7 +9,7 @@ const host = parent !== window && parent.showTab ? parent : null;
 let month = FIRST_MONTH, timer = 0, busy = false, tries = 0, fresh = '';
 
 /* 그날 말씀만 열고 표시합니다. 날짜는 서버가 알려 주는 것을 따릅니다 */
-let day = TODAY, free = true;   // free: 시험해 보는 동안 모든 날짜가 열림
+let day = TODAY, free = new Date(Date.now() + 324e5).toISOString() < '2027-01-10';   // free: 시험해 보는 동안(한국 시간 1월 10일 0시까지) 모든 날짜가 열림
 const CLOSED = '말씀은 그날에만 열고 표시할 수 있습니다.';
 /* 복습하는 날에는 저마다 그동안 못 읽은 날의 말씀이 열립니다 */
 let tried = '';   // 시험해 보는 동안 눌러 본 복습하는 날. 그날이 된 것처럼 못 읽은 말씀을 보여 줍니다
