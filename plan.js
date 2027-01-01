@@ -118,7 +118,7 @@ function monthTabs(box, now, pick) {
 /* 이용 방법 */
 /* 복습하는 날의 기도 */
 const PRAY = {"월": "말씀으로 저를 기르시는 하나님, 지나온 말씀을 다시 펼 수 있게 하셔서 감사합니다. 저는 들은 말씀을 쉽게 잊고, 놓친 날이 있으면 그만두고 싶어집니다. 잊고 지낸 은혜를 기억나게 하시고, 늦었다고 낙심하지 않고 오늘 다시 시작하게 해 주세요.", "화": "살아 계신 하나님, 저의 마음과 생각을 비추는 말씀을 주셔서 감사합니다. 읽은 것을 아는 데서 멈추고 그대로 살지 못한 저를 용서해 주세요. 성령님, 말씀을 마음 깊이 새겨 주셔서 오늘 저의 말과 행동에 드러나게 해 주세요.", "수": "변하지 않으시는 하나님, 말씀 속에서 만난 주님의 모습을 기억하며 찬양합니다. 저의 마음은 날마다 달라지고 작은 일에도 흔들립니다. 어제도 오늘도 한결같으신 주님을 의지하게 하시고, 읽은 약속을 붙들고 한 걸음씩 걷게 해 주세요.", "목": "용서하시는 하나님, 말씀 앞에 서니 감추고 싶은 저의 잘못이 보입니다. 변명하지 않고 주님께 고백하오니, 예수님의 은혜로 깨끗하게 해 주세요. 성령님의 도우심을 따라 같은 자리에서도 다른 선택을 하게 하시고, 조금씩 예수님을 닮게 해 주세요.", "금": "우리를 한 몸으로 부르신 하나님, 함께 성경을 읽는 친구들과 선생님들을 주셔서 감사합니다. 지친 사람에게는 새 힘을, 아픈 사람에게는 위로를 주세요. 저도 앞서가려고만 하지 않고 곁의 사람을 격려하며, 끝까지 함께 걷게 해 주세요.", "토": "쉼을 주시는 하나님, 한 주 동안 말씀으로 저를 먹이시고 지켜 주셔서 감사합니다. 분주했던 마음과 잘하지 못한 일들을 주님께 맡깁니다. 오늘은 평안히 쉬게 하시고, 내일은 부활하신 주님을 기뻐하며 온 마음으로 예배하게 해 주세요."};
-const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']], ['계정 삭제', ['로그인한 뒤 설정에서 계정 삭제를 누릅니다.', '비밀번호를 적고 계정 삭제하기를 누릅니다.', '이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워지며 되돌릴 수 없습니다.']]];
+const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']], ['계정 삭제', ['로그인한 뒤 설정에서 마이페이지를 열고 맨 아래 계정 삭제를 누릅니다.', '비밀번호를 적고 계정 삭제하기를 누릅니다.', '이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워지며 되돌릴 수 없습니다.']]];
 const HELLO = ['안녕하세요.', '여러분의 경건 생활을 돕기 위해 이 사이트를 만들었습니다.', '27년 한 해 하나님의 은혜가 충만하시길 기도합니다.'];
 for (const open of document.querySelectorAll('.guide, .about')) open.onclick = () => {
   const hi = open.classList.contains('about'), box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : '이용 방법');
@@ -175,8 +175,8 @@ function oops(e) {
 addEventListener('error', oops); addEventListener('unhandledrejection', oops);
 /* 건의사항: 로그인 화면과 설정 탭에서 같은 창을 엽니다 */
 for (const open of document.querySelectorAll('.report')) open.onclick = () => {
-  const user = keep.get('me') || keep.get('staff'), box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
-  const about = el('p', '', user ? '적은 내용은 이름과 함께 고등부 담당자에게 메일로 갑니다.' : '적은 내용은 고등부 담당자에게 메일로 갑니다. 답이 필요하면 이름도 적어 주세요.');
+  const box = el('dialog'), label = el('label', '', '내용'), text = el('textarea');
+  const about = el('p', '', '이름 없이 익명으로 보냅니다. 답이 필요하면 내용에 이름을 적어 주세요.');
   const say = el('p', 'bad'), send = el('button', 'solid', '보내기'), close = el('button', 'plain', '닫기');
   say.setAttribute('role', 'status'); send.type = close.type = 'button';
   text.maxLength = 1000; text.rows = 5; label.append(text);
@@ -185,14 +185,14 @@ for (const open of document.querySelectorAll('.report')) open.onclick = () => {
   send.onclick = async () => {
     if (!text.value.trim()) { say.textContent = '내용을 적어 주세요.'; return; }
     // 바로 접수했다고 보여 주고 뒤에서 보냅니다. 연결이 안 되면 이 기기에 두었다가 다시 보냅니다
-    const mail = { text: text.value, token: user ? user.token : '' }, shown = about.textContent;
+    const mail = { text: text.value }, shown = about.textContent;
     label.hidden = send.hidden = true; say.textContent = ''; about.textContent = '접수되었습니다. 알려 주셔서 고맙습니다.';
     keep.set('mails', [...(keep.get('mails') || []), mail]);
     try {
       const r = await post(mail);
       if (r.ok) return;
       label.hidden = send.hidden = false; about.textContent = shown;
-      say.textContent = { many: '오늘은 더 접수할 수 없습니다. 내일 다시 보내 주세요.', auth: '나갔다가 다시 들어온 뒤 보내 주세요.' }[r.error] || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      say.textContent = { many: '오늘은 더 접수할 수 없습니다. 내일 다시 보내 주세요.' }[r.error] || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.';
     } catch { about.textContent = '인터넷에 연결되면 보내겠습니다. 알려 주셔서 고맙습니다.'; }
   };
   box.append(el('h2', '', '건의사항'), about, label, say, send, close);
@@ -215,7 +215,7 @@ for (const open of document.querySelectorAll('.refs')) open.onclick = () => {
 /* 마이페이지: 본인의 정보와 비밀번호를 바꿉니다. 설정 탭을 열 때 미리 받아 둡니다 */
 let pages = null;
 function paging() { if (me && (!pages || pages.token !== me.token)) pages = { token: me.token, job: api({ do: 'page', token: me.token }).catch(() => ({ error: 'net' })) }; return pages && pages.job; }
-function myPage(then) {
+function myPage(quit, then) {
   const box = el('dialog', 'mine'), body = el('div'), say = el('p', 'bad'), send = el('button', 'solid', '저장'), close = el('button', 'plain', '닫기'), top = el('h2', '', '마이페이지');
   const field = (name, o) => { const l = el('label', '', name), i = Object.assign(el('input'), { maxLength: 100, spellcheck: false, autocapitalize: 'off', ...o }); l.append(i); body.append(l); return i; };
   const pick = (name, hide) => { const p = el('div', 'pick'), d = el('div'); p.append(el('span', '', name), d); p.hidden = !!hide; body.append(p); return d; };
@@ -223,7 +223,8 @@ function myPage(then) {
   top.tabIndex = -1; top.autofocus = true; say.setAttribute('role', 'status'); send.type = close.type = 'button'; send.hidden = true;
   body.append(el('p', '', '불러오고 있습니다.'));
   close.onclick = () => box.close(); box.onclose = () => box.remove();
-  box.append(top, body, say, send, close); document.body.append(box); box.showModal();
+  const gone = el('button', 'gone', '계정 삭제'); gone.type = 'button'; gone.id = 'quit'; gone.onclick = () => { box.close(); quit(); };
+  box.append(top, body, say, send, close, gone); document.body.append(box); box.showModal();
   paging().then(r => {
     pages = null; body.replaceChildren();
     if (r.error) { say.textContent = WORDS[r.error] || WORDS.net; return; }
@@ -254,7 +255,7 @@ function myPage(then) {
       if (birth.value.trim() && set.birth.length !== 8) { say.textContent = WORDS.birth; send.disabled = false; return; }
       try {
         const x = await api({ do: 'page', token: me.token, old: old.value, set });
-        if (x.ok) { body.replaceChildren(el('p', '', '저장했습니다.')); send.remove(); then(x); return; }
+        if (x.ok) { body.replaceChildren(el('p', '', '저장했습니다.')); send.remove(); gone.remove(); then(x); return; }
         say.textContent = WORDS[x.error] || '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.';
       } catch { say.textContent = WORDS.net; }
       send.disabled = false;

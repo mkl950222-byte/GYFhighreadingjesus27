@@ -59,7 +59,7 @@ function setMode(to) {
 const roleOf = () => $('#role').value === 'staff' ? $('#kind').value : $('#role').value;
 function classes() {
   $('#rankBox').hidden = mode === 'in' || roleOf() !== 'clergy';
-  $('#postBox').hidden = mode !== 'join' || roleOf() !== 'teacher';
+  $('#postBox').hidden = mode === 'in' || roleOf() !== 'teacher';
   const has = mode !== 'in' && !!roleOf() && !alone(roleOf());
   $('#kindBox').hidden = mode === 'in' || $('#role').value !== 'staff';
   $('#gradeBox').hidden = !has; $('#roomBox').hidden = !has || !$('#room').children.length;
@@ -126,7 +126,7 @@ pickOne($('#post'), POSTS, startOver); setOne($('#post'), '');
 setMode('in');
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = role === 'clergy' ? $('#rank').value || '' : role === 'teacher' && !lost ? $('#post').value : '';
+  const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = role === 'clergy' ? $('#rank').value || '' : role === 'teacher' ? $('#post').value : '';
   if (mode === 'in') return enter(name, $('#pw').value);
   const birth = $('#birth').value.replace(/\D/g, '');
   const email = $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
@@ -758,11 +758,11 @@ function bye(gone) {
   me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); $('#out').close(); $('#name').value = ''; note(''); setMode('in'); open();
   $('#pages').children[0].click();
 }
-$('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
+const quit = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
   bye(true);
   if (keep.get('bell')) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
 });
-$('#myPage').onclick = () => myPage(r => { me = { ...me, token: r.token, name: r.name }; store(); $('#me').textContent = me.name; later(0); });
+$('#myPage').onclick = () => myPage(quit, r => { me = { ...me, token: r.token, name: r.name }; store(); $('#me').textContent = me.name; later(0); });
 $('#toPrefs').onclick = () => $('#gatePrefs').showModal();
 $('#gatePrefsOff').onclick = () => $('#gatePrefs').close();
 /* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
