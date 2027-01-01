@@ -7,11 +7,12 @@ const now = new Date();
 let month = now.getFullYear() === 2027 ? now.getMonth() + 1 : now.getFullYear() > 2027 ? 12 : 1;
 
 /* ---------- 이 기기에 남겨 두는 것: 열쇠, 마지막으로 받은 기록, 아직 못 올린 것 ---------- */
-let S = null;   // {key, data:{classes, students, marks}, marks:{'학생|날':값}, people:{학생:{...}}}
-const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || null; } catch { return null; } };
+let S = null;   // {key, data:{classes, students, marks, notes}, marks:{'학생|날':값}, notes:{'학생|달':글}, people:{학생:{...}}}
+const read = () => { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) { s.notes ??= {}; s.data.notes ??= {}; } return s || null; } catch { return null; } };
 const change = f => { S = read() || S; f(S); try { localStorage.setItem(STORE, JSON.stringify(S)); full = false; } catch { full = true; } };
-const waiting = () => Object.keys(S.marks).length + Object.keys(S.people).length;
+const waiting = () => Object.keys(S.marks).length + Object.keys(S.notes).length + Object.keys(S.people).length;
 const mark = (id, i) => S.marks[id + '|' + i] ?? (S.data.marks[id]?.[i] ?? '-');
+const note = id => S.notes[id + '|' + month] ?? S.data.notes[id]?.[month] ?? '';
 const people = () => {
   const all = Object.fromEntries(S.data.students.map(s => [s.id, s]));
   Object.assign(all, S.people);
@@ -27,18 +28,21 @@ async function call(q) {
   if (o.error) throw o;
   return o;
 }
+const pack = o => ({ classes: o.classes, students: o.students, marks: o.marks, notes: o.notes || {} });
 async function sync() {
   clearTimeout(timer);
   if (busy) { again = true; return; }
   busy = true; again = false; state();
-  const marks = { ...S.marks }, folk = { ...S.people }, q = { key: S.key, do: 'sync' };
+  const marks = { ...S.marks }, notes = { ...S.notes }, folk = { ...S.people }, q = { key: S.key, do: 'sync' };
   if (Object.keys(marks).length) q.marks = Object.entries(marks).map(([k, v]) => [...k.split('|'), v]);
+  if (Object.keys(notes).length) q.notes = Object.entries(notes).map(([k, v]) => [...k.split('|'), v]);
   if (Object.keys(folk).length) q.people = Object.values(folk);
   try {
     const o = await call(q);
     change(s => {
-      s.data = { classes: o.classes, students: o.students, marks: o.marks };
+      s.data = pack(o);
       for (const k in marks) if (s.marks[k] === marks[k]) delete s.marks[k];
+      for (const k in notes) if (s.notes[k] === notes[k]) delete s.notes[k];
       for (const k in folk) if (JSON.stringify(s.people[k]) === JSON.stringify(folk[k])) delete s.people[k];
     });
     trouble = ''; wait = 0; seen = Date.now();
@@ -59,10 +63,10 @@ function state() {
     : trouble ? (n ? '인터넷에 연결되면 올립니다. 지금은 이 기기에 남아 있습니다.' : '연결되지 않아 지난번 기록을 보여 드립니다.') : n ? '저장 중' : seen ? '저장됨' : '불러오는 중';
   if (e.textContent !== t) e.textContent = t;
   e.classList.toggle('bad', full || trouble === 'sheet');
-  $('hint').hidden = !!trouble || full;
 }
 
-/* ---------- 표 ---------- */
+/* ---------- 표: 엑셀 출석표와 같은 구성. 왼쪽에 고1, 오른쪽에 고2와 고3, 아래에 고등부 전체 ---------- */
+const LINES = 7;   // 반마다 이름 줄 일곱. 빈 줄은 새로 온 학생 자리
 let rows = [], sums = [], shape = '', at = null;   // at: {id, i}
 const cols = () => DAYS.map((d, i) => [d, i]).filter(([d]) => d[0] === month);
 function draw() {
@@ -71,20 +75,33 @@ function draw() {
   paint();
 }
 function build(cs, list) {
-  const days = cols(), t = new Date(), near = days.find(([d]) => { const gap = (new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(2027, d[0] - 1, d[1])) / 864e5; return gap >= 0 && gap < 7; });
+  const days = cols(), half = Math.ceil(cs.length / 2), th = (t, c = '') => h('th', { scope: 'col', className: c }, t);
   rows = []; sums = [];
-  const head = first => h('thead', {}, h('tr', {}, h('th', { className: 'n', scope: 'col' }, first), ...days.map(x => h('th', { scope: 'col', className: x === near ? 'now' : '' }, x[0][1] + '일')), h('th', { className: 's', scope: 'col' }, '합계')));
-  const foot = (who, label) => { const tds = [...days, 0].map(() => h('td')); sums.push({ who: who.map(s => s.id), tds }); return h('tr', { className: 'foot' }, h('th', { scope: 'row' }, label), ...tds); };
-  $('main').replaceChildren(...cs.map(c => {
-    const mine = list.filter(s => s.cls === c.name);
-    return h('section', {}, h('div', { className: 'name' }, h('h2', {}, c.name), h('span', {}, c.teachers ? c.teachers + ' 선생님' : '')),
-      h('table', {}, head('이름'), h('tbody', {}, ...mine.map(s => {
-        const bs = days.map(([, i]) => h('button', { type: 'button', className: 'c', onclick: () => pick(s.id, i) })), sum = h('td', { className: 'sum' });
-        rows.push({ s, bs, sum, days });
-        return h('tr', {}, h('th', { scope: 'row', className: 'n' }, h('button', { type: 'button', ariaLabel: s.name + ' 이름과 반 고치기', onclick: () => card(s) }, s.name)), ...bs.map(b => h('td', {}, b)), sum);
-      }), foot(mine, '출석 인원'))),
-      h('button', { type: 'button', className: 'add', ariaLabel: c.name + ' 학생 추가', onclick: () => card(null, c.name) }, '학생 추가'));
-  }), h('section', { id: 'all' }, h('div', { className: 'name' }, h('h2', {}, '고등부 전체')), h('table', {}, head(''), h('tbody', {}, foot(list.filter(s => cs.some(c => c.name === s.cls)), '출석 인원')))));
+  $('title').textContent = `2027년 ${month}월 고등부 출석표`;
+  const wide = () => h('colgroup', {}, h('col', { className: 'w1' }), h('col', { className: 'w2' }), ...days.map(() => h('col')), h('col', { className: 'w3' }), h('col', { className: 'w4' }));
+  const total = (who, label, first, last, cls = 'foot') => {
+    const tds = [...days, 0].map(() => h('td')); sums.push({ who: who.map(s => s.id), tds });
+    return h('tr', { className: cls }, ...first, h('th', { scope: 'row' }, label), ...tds, last);
+  };
+  const side = (part, name) => h('table', { ariaLabel: name }, wide(),
+    h('thead', {}, h('tr', {}, th('반'), th('이름'), ...days.map(([d]) => th(d[1] + '일')), th('합계'), th('심방'))),
+    ...part.map((c, k) => {
+      const mine = list.filter(s => s.cls === c.name), n = Math.max(LINES, mine.length + (mine.length >= LINES)), group = h('th', { scope: 'rowgroup', rowSpan: n + 1, className: 'cls' }, h('b', {}, c.name), h('span', {}, c.teachers ? c.teachers + ' 선생님' : ''));
+      const trs = Array.from({ length: n }, (_, x) => {
+        const s = mine[x], first = x ? [] : [group];
+        if (!s) return h('tr', {}, ...first, h('th', { className: 'n' }, h('button', { type: 'button', ariaLabel: c.name + ' 학생 추가', onclick: () => card(null, c.name) })), ...days.map(() => h('td')), h('td'), h('td'));
+        const bs = days.map(([, i]) => h('button', { type: 'button', className: 'c', onclick: () => pick(s.id, i) })), sum = h('td'), txt = h('span');
+        rows.push({ s, bs, sum, txt, days });
+        return h('tr', {}, ...first, h('th', { scope: 'row', className: 'n' }, h('button', { type: 'button', ariaLabel: s.name + ' 이름과 반 고치기', onclick: () => card(s) }, s.name)), ...bs.map(b => h('td', {}, b)), sum,
+          h('td', { className: 'v' }, h('button', { type: 'button', ariaLabel: `${s.name} ${month}월 심방`, onclick: () => visit(s) }, txt)));
+      });
+      return h('tbody', {}, ...trs, total(mine, '출석 인원', [], k < part.length - 1 ? h('th', { className: 'again', ariaHidden: 'true' }, '심방') : h('td')));
+    }));
+  const here = list.filter(s => cs.some(c => c.name === s.cls)), no = () => h('td', { className: 'none' });
+  $('main').replaceChildren(side(cs.slice(0, half), cs.slice(0, half).map(c => c.name).join(', ')), side(cs.slice(half), cs.slice(half).map(c => c.name).join(', ')),
+    h('p', { className: 'help' }, '출석한 칸에 1, 결석한 칸에 0을 적으면 합계가 자동으로 계산됩니다.', h('br'), '새로 온 학생은 비어 있는 이름 칸을 누르고 적습니다.'),
+    h('table', { className: 'all', ariaLabel: '고등부 전체' }, wide(), h('tbody', {},
+      total(here.filter(s => s.sex === 'm'), '남자', [h('th', { scope: 'rowgroup', rowSpan: 3, className: 'cls' }, '고등부 전체')], no()), total(here.filter(s => s.sex === 'f'), '여자', [], no()), total(here, '총합', [], no(), 'foot end'))));
   if (at && !cell()) pick(null);
 }
 const put = (td, n) => { td.textContent = n; td.classList.toggle('zero', !n); };
@@ -98,6 +115,7 @@ function paint() {
       b.classList.toggle('on', !!at && at.id === r.s.id && at.i === i);
     });
     put(r.sum, n);
+    const t = note(r.s.id); if (r.txt.textContent !== t) r.txt.textContent = t;
   }
   for (const s of sums) {
     let all = 0;
@@ -110,21 +128,21 @@ function tabs() {
   const box = $('months');
   if (!box.children.length) for (let m = 1; m <= 12; m++) box.append(h('button', { type: 'button', onclick: () => { if (m === month) return; pick_(); month = m; tabs(); draw(); } }, m + '월'));
   [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === month));
-  const b = box.children[month - 1]; box.scrollLeft = b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2;
 }
 
 /* ---------- 1과 0 넣기: 한 칸을 고르면 같은 날 다음 학생으로 저절로 내려간다 ---------- */
+const touch = matchMedia('(any-pointer:coarse)');
 const row = () => rows.findIndex(r => r.s.id === at?.id);
 const cell = () => { const r = rows[row()], x = r ? r.days.findIndex(([, i]) => i === at.i) : -1; return x < 0 ? null : r.bs[x]; };
 function pick(id, i) {
   at = id === null ? null : { id, i };
   const b = at && cell();
-  document.body.classList.toggle('typing', !!b); $('pad').hidden = !b;
+  document.body.classList.toggle('typing', !!b && touch.matches); $('pad').hidden = !b || !touch.matches;
   if (b) {
     const r = rows[row()], d = DAYS[i];
     $('pname').textContent = r.s.name; $('pday').textContent = `${r.s.cls}, ${d[0]}월 ${d[1]}일`;
     b.focus({ preventScroll: true });
-    const q = b.getBoundingClientRect(), low = innerHeight - $('pad').offsetHeight - 70, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const q = b.getBoundingClientRect(), low = innerHeight - $('pad').offsetHeight - 50, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (q.top < 70 || q.bottom > low) scrollBy({ top: q.top - (70 + low) / 2 + q.height, behavior: calm ? 'auto' : 'smooth' });
   }
   paint();
@@ -143,25 +161,37 @@ function type(v) {
 }
 for (const [b, v] of [['k1', '1'], ['k0', '0'], ['kx', '-']]) { $(b).onpointerdown = e => e.preventDefault(); $(b).onclick = () => type(v); }
 $('pclose').onclick = () => pick(null);
+let hop = 0;
 addEventListener('keydown', e => {
   if (!at || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
   const go = { ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
   const v = { 1: '1', 0: '0', Backspace: '-', Delete: '-' }[e.key] ?? { Digit1: '1', Digit0: '0', Numpad1: '1', Numpad0: '0' }[e.code];
-  if (go) move(...go); else if (v) type(v); else if (e.key === 'Escape') pick(null); else return;
+  const habit = e.timeStamp - hop < 900 && (e.key === 'ArrowDown' || e.key === 'Enter');   // 엑셀에서처럼 1을 치고 바로 아래로 내려도 한 칸을 건너뛰지 않게
+  hop = 0;
+  if (habit || e.key === 'Enter') { if (!habit) move(1); } else if (go) move(...go); else if (v) { type(v); if (at && v !== '-') hop = e.timeStamp; } else if (e.key === 'Escape') pick(null); else return;
   e.preventDefault();
 });
 
-/* ---------- 학생 추가, 이름과 반 고치기, 명단에서 빼기 ---------- */
+/* ---------- 심방, 학생 추가, 이름과 반 고치기, 명단에서 빼기 ---------- */
 let now_ = null, tick;
 function toast(t, undo) {
   const e = $('toast'); e.firstElementChild.textContent = t; e.lastElementChild.hidden = !undo; e.lastElementChild.onclick = () => { undo(); e.hidden = true; };
   e.hidden = false; clearTimeout(tick); tick = setTimeout(() => e.hidden = true, undo ? 12000 : 4000);
 }
+let who = null;
+function visit(s) { pick(null); who = s.id + '|' + month; $('vhead').textContent = `${s.name} ${month}월 심방`; $('vtext').value = note(s.id); $('visit').showModal(); $('vtext').focus(); }
+$('vform').onsubmit = e => {
+  e.preventDefault(); const k = who, t = $('vtext').value.trim(), [id, m] = k.split('|'); $('visit').close();
+  if ((S.notes[k] ?? S.data.notes[id]?.[m] ?? '') !== t) { change(s => s.notes[k] = t); draw(); soon(); }
+};
+$('vno').onclick = () => $('visit').close();
+const sex = () => document.querySelector('#csex input:checked')?.value || '';
 const keep = s => { change(o => o.people[s.id] = s); draw(); soon(); };
 function card(s, cls) {
   pick(null); now_ = s;
   $('chead').textContent = s ? '이름과 반 고치기' : '학생 추가'; $('cname').value = s?.name ?? ''; $('cerr').hidden = true;
   $('cclass').replaceChildren(...S.data.classes.map(c => h('option', { value: c.name }, c.name))); $('cclass').value = s?.cls ?? cls;
+  $('csex').hidden = !!s?.sex; for (const x of document.querySelectorAll('#csex input')) x.checked = false;
   $('cdrop').hidden = !s; $('cdrop').textContent = month + '월부터 명단에서 빼기';
   $('card').showModal(); $('cname').focus();
 }
@@ -170,24 +200,26 @@ $('cform').onsubmit = e => {
   const name = $('cname').value.trim().replace(/\s+/g, ' '), cls = $('cclass').value, bad = t => { $('cerr').textContent = t; $('cerr').hidden = false; };
   if (!name) return bad('이름을 적어 주세요.');
   if (roster().some(s => s.name === name && s.cls === cls && s.id !== now_?.id)) return bad('같은 반에 같은 이름이 있습니다. 구분할 수 있게 적어 주세요.');
+  if (!now_ && !sex()) return bad('남자와 여자 가운데 하나를 골라 주세요. 남자, 여자 합계를 계산할 때만 쓰입니다.');
+  const mf = now_?.sex || sex();
   $('card').close();
-  if (!now_) keep({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cls, name, from: month, to: 0 });
-  else if (name !== now_.name || cls !== now_.cls) keep({ ...now_, name, cls });
+  if (!now_) keep({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cls, name, from: month, to: 0, sex: mf });
+  else if (name !== now_.name || cls !== now_.cls || mf !== (now_.sex || '')) keep({ ...now_, name, cls, sex: mf });
 };
 $('cno').onclick = () => $('card').close();
 $('cdrop').onclick = () => { const s = now_; $('card').close(); keep({ ...s, to: month }); toast(`${s.name} 학생을 ${month}월부터 뺐습니다.`, () => keep(s)); };
 
 /* ---------- 열기 ---------- */
 const KEY = /([A-Za-z0-9_-]{32,64})\s*$/;
-function show() { $('gate').hidden = true; $('book').hidden = false; $('months').hidden = false; shape = ''; tabs(); draw(); }
-function gate(t) { pick_(); $('book').hidden = $('months').hidden = true; $('gate').hidden = false; $('gerr').hidden = !t; $('gerr').textContent = t || ''; }
+function show() { $('gate').hidden = true; $('book').hidden = $('state').hidden = false; shape = ''; tabs(); draw(); }
+function gate(t) { pick_(); $('book').hidden = $('state').hidden = true; $('gate').hidden = false; $('gerr').hidden = !t; $('gerr').textContent = t || ''; }
 const pick_ = () => { at = null; $('pad').hidden = true; document.body.classList.remove('typing'); };
 function lost() { S = null; localStorage.removeItem(STORE); gate('전용 주소가 맞지 않습니다. 받으신 주소를 다시 확인해 주세요.'); }
 async function enter(key) {
   const b = $('gform').querySelector('.main'); b.disabled = true; b.textContent = '여는 중'; $('gerr').hidden = true;
   try {
     const o = await call({ key, do: 'sync' });
-    S = { key, data: { classes: o.classes, students: o.students, marks: o.marks }, marks: {}, people: {} }; seen = Date.now(); change(() => {}); $('gkey').value = '';
+    S = { key, data: pack(o), marks: {}, notes: {}, people: {} }; seen = Date.now(); change(() => {}); $('gkey').value = '';
     navigator.storage?.persist?.().catch(() => {});
     show(); return true;
   } catch (e) { gate(e?.error === 'auth' ? '전용 주소가 맞지 않습니다. 받으신 주소를 다시 확인해 주세요.' : '연결하지 못했습니다. 인터넷을 확인하고 다시 열어 주세요.'); $('gkey').value = key; }
@@ -221,5 +253,4 @@ $('home').onclick = async () => {
 };
 $('hok').onclick = () => $('how').close();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-document.fonts?.ready.then(() => S && tabs());
 start();
