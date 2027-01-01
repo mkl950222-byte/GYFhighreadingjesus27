@@ -14,8 +14,7 @@ const keep = {
 const PW = {
   agree: '개인정보 수집 및 이용에 동의해 주셔야 들어갈 수 있습니다.',
   pw: '비밀번호를 적어 주세요.',
-  wrong: '비밀번호가 다릅니다. 잊었다면 비밀번호 바꾸기를 눌러 주세요.',
-  asked: '새 비밀번호가 아직 허용되지 않았습니다. 교역자께 말씀해 주세요.',
+  wrong: '비밀번호가 다릅니다.',
   wait: '비밀번호가 여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.'
 };
 function pickOne(box, items, on) {
@@ -85,7 +84,7 @@ function monthTabs(box, now, pick) {
   box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
 }
 /* 이용 방법 */
-const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자와 교사는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
+const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자는 이름과 생년월일을, 교사는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호는 지금 비밀번호를 적은 본인만 바꿀 수 있습니다.']];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
   const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', GUIDE[0]);
   top.tabIndex = -1; top.autofocus = true;

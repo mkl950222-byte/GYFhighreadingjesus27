@@ -47,7 +47,7 @@ let data = null, seq = 0;
 const made = new Map();   // 한 번 그린 표는 두었다가 다시 씁니다
 function put(r) {
   data = r; made.clear();
-  $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)), ...r.asks.map(w => ask(w, true)));
+  $('#waiting').replaceChildren(...r.waiting.map(w => ask(w)));
   best(r.top || []); team = r.staff; chief = r.all;
   people = r.people.map(p => ({ ...p, on: new Set(p.marks), ear: new Set(p.heard || []) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   draw();
@@ -85,12 +85,12 @@ async function load() {
 $('#note').onclick = load;
 
 /* 처음 들어온 교역자와 선생님을 먼저 허용된 교역자가 확인합니다 */
-function ask(w, pw) {
+function ask(w) {
   const row = el('div', 'ask'), yes = el('button', '', '허용'), no = el('button', '', '거절');
-  const send = ok => quick({ ...data, waiting: data.waiting.filter(x => x.id !== w.id), asks: data.asks.filter(x => x.id !== w.id || !pw) }, { do: pw ? 'newpw' : 'allow', id: w.id, ok }, {});
+  const send = ok => quick({ ...data, waiting: data.waiting.filter(x => x.id !== w.id) }, { do: 'allow', id: w.id, ok }, {});
   yes.type = no.type = 'button';
   yes.onclick = () => send(true); no.onclick = () => send(false);
-  row.append(pw ? el('span', '', `${w.who}, 새 비밀번호 신청 (${w.at}). 본인에게 확인한 뒤 허용해 주세요.`) : el('span', '', w.who), yes, no);
+  row.append(el('span', '', w.who), yes, no);
   return row;
 }
 
