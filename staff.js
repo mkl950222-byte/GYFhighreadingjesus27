@@ -134,7 +134,6 @@ function mine(list) {
   const on = marksOf(own(me)), ear = heardOf(own(me)), box = el('div', 'own');
   $('#month').textContent = `${month}월 ${list.filter(x => on.has(x.key)).length} / ${list.length}일`;
   $('#people').textContent = `강의 ${ear.size} / ${SUNDAYS.length}편, 전체 ${on.size} / ${DAYS.length}일`;
-  box.append(el('p', '', '다른 교역자와 선생님에게는 보이지 않는 개인 기록입니다.'));
   let w = -1, grid;
   const put = (x, did, say, top) => {
     const cell = el('div', [did ? 'did' : '', x.film ? 'film-day' : '', x.key === TODAY ? 'now' : ''].join(' ').trim());

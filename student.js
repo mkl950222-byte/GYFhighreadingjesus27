@@ -307,6 +307,8 @@ function drawToday() {
   $('#did').setAttribute('aria-pressed', did);
   $('#did').onclick = film ? () => lecture(film) : () => { if (rest) { mark(x.key, !did); draw(); } else location.hash = x.key.replace('/', '-'); };
   $('#daily').textContent = daily(now);
+  $('#pray').hidden = !rest || !did;
+  if (rest) $('#pray').replaceChildren(...prayer(PRAY[x.wd]));
   const late = missed(on), grid = el('div', 'grid');
   $('#missed').hidden = !resting();
   for (const l of late.slice(0, 12)) {
@@ -413,7 +415,7 @@ let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
 if (!picks.length) picks = ['nkr'];
 const texts = new Map(), said = new Map();
 function notes(day) {
-  if (!said.has(day)) { const job = fetch(`day/${day}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); said.set(day, job); job.catch(() => said.delete(day)); }
+  if (!said.has(day)) { const job = fetch(`day/${day}.json?v=2`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); said.set(day, job); job.catch(() => said.delete(day)); }
   return said.get(day);
 }
 function nkr(day, v = 'nkr') {
@@ -468,6 +470,8 @@ function beside(lists, names) {
   return out;
 }
 const chapter = (b, c) => /^[\dA-Z]/.test(b) ? `${b} ${c}` : `${b} ${c}${b === '시편' ? '편' : '장'}`;
+/* 읽은 뒤에 드리는 기도. 글은 mk.py 가 pray/ 에서 가져옵니다 */
+const prayer = t => [el('h2', '', '기도'), el('p', '', t), el('p', '', '예수님의 이름으로 기도합니다. 아멘.')];
 function fill(x, data) {
   const box = $('#dayBody'), done = el('button', 'solid');
   for (const b of $('#tabs').children) {
@@ -476,6 +480,7 @@ function fill(x, data) {
   }
   box.replaceChildren(); page = null; $('#day').classList.remove('booked');
   if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); return; }
+  const pray = el('section', 'pray'); if (data.p) pray.append(...prayer(data.p));
   const text = el('div', 'text'), bar = el('div', 'bibles'), day = x.key.replace('/', '-');
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '성경 고르기');
   let turn = 0;
@@ -490,7 +495,7 @@ function fill(x, data) {
       if (now !== turn) return;
       const nodes = on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0]);
       page = at => lay(box, text, done, nodes, at);
-      page(0); done.onclick = () => typing(x.key, lists[0], paint);
+      page(0); done.onclick = () => typing(x.key, lists[0], () => { paint(); pray.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'end' }); });
     } catch {
       clearTimeout(slow);
       if (now !== turn) return;
@@ -510,9 +515,9 @@ function fill(x, data) {
     };
     bar.append(b);
   }
-  const paint = () => { const on = marks().has(x.key); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
+  const paint = () => { const on = marks().has(x.key); pray.hidden = !on || !data.p; $('#day').classList.toggle('prayed', !pray.hidden); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
   done.type = 'button';
-  paint(); box.append(bar, text, done); draw();
+  paint(); box.append(bar, text, done, pray); draw();
 }
 /* 태블릿과 펼친 폴드에서는 두 쪽을 나란히 놓고 책장처럼 넘깁니다. 휴대폰과 컴퓨터는 아래로 읽습니다 */
 const wide = matchMedia('(min-width: 600px) and (min-height: 480px) and (pointer: coarse)');
@@ -522,7 +527,7 @@ function lay(box, text, done, nodes, at) {
   const on = wide.matches;
   $('#day').classList.toggle('booked', on);
   shape = `${on} ${innerWidth} ${on ? innerHeight : ''}`;
-  if (!on) { text.replaceChildren(...nodes); if (done.parentNode !== box) box.append(done); done.hidden = false; return; }
+  if (!on) { text.replaceChildren(...nodes); if (done.parentNode !== box) text.after(done); done.hidden = false; return; }
   spot = 0;
   scrollTo(0, 0);
   const book = el('div', 'book'), leaf = el('div', 'leaf'), bar = el('div', 'turn'), back = el('button', 'plain', '이전 쪽'), next = el('button', 'plain', '다음 쪽');
