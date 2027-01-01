@@ -117,7 +117,7 @@ const roled = () => {
   $('#roomName').textContent = mine ? '반' : '담당하는 반';
   $('#items').textContent = `직분, 이름, 생년월일, ${has ? (mine ? '학년, 반, ' : '담당하는 학년과 반, ') : ''}비밀번호, 이메일(선택), 성경읽기 기록, 강의 들은 기록`;
 };
-pickOne($('#role'), [['student', '학생'], ['clergy', '교역자'], ['staff', '선생님']], roled);
+pickOne($('#role'), [['clergy', '교역자'], ['staff', '선생님'], ['student', '학생']], roled);
 pickOne($('#kind'), [['lead', '담임 교사'], ['assist', '보조 교사'], ['teacher', '교사']], roled);
 pickOne($('#rank'), ['전도사', '강도사', '목사'].map(x => [x, x]), startOver);
 pickOne($('#post'), POSTS, startOver); setOne($('#post'), '');
