@@ -58,7 +58,7 @@ function setMode(to) {
 /* 선생님은 담임 교사, 보조 교사, 교사 가운데 하나를 더 고릅니다 */
 const roleOf = () => $('#role').value === 'staff' ? $('#kind').value : $('#role').value;
 function classes() {
-  $('#rankBox').hidden = mode !== 'join' || roleOf() !== 'clergy';
+  $('#rankBox').hidden = mode === 'in' || roleOf() !== 'clergy';
   $('#postBox').hidden = mode !== 'join' || roleOf() !== 'teacher';
   const has = mode !== 'in' && !!roleOf() && !alone(roleOf());
   $('#kindBox').hidden = mode === 'in' || $('#role').value !== 'staff';
@@ -126,13 +126,13 @@ pickOne($('#post'), POSTS, startOver); setOne($('#post'), '');
 setMode('in');
 $('#gate').onsubmit = async e => {
   e.preventDefault();
-  const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = lost ? '' : role === 'clergy' ? $('#rank').value || '' : role === 'teacher' ? $('#post').value : '';
+  const name = $('#name').value.trim(), role = roleOf(), cls = alone(role) ? '' : $('#room').value, rank = role === 'clergy' ? $('#rank').value || '' : role === 'teacher' && !lost ? $('#post').value : '';
   if (mode === 'in') return enter(name, $('#pw').value);
   const birth = $('#birth').value.replace(/\D/g, '');
   const email = $('#email').value.trim(), code = $('#codeBox').hidden || again ? '' : $('#code').value.replace(/\D/g, ''), coded = lost && !$('#codeBox').hidden && !again;
   again = false;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls, rank]);
-  const lack = !role ? $('#role').value ? 'kind' : 'role' : role === 'clergy' && !lost && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? $('#role').value ? 'kind' : 'role' : role === 'clergy' && !rank ? 'rank' : !alone(role) && !cls ? 'cls' : !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : coded && code.length !== 6 ? 'code' : email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(email) ? 'email' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
