@@ -105,10 +105,10 @@ function monthTabs(box, now, pick) {
 /* 이용 방법 */
 /* 복습하는 날의 기도 */
 const PRAY = {"월": "하나님, 지나온 말씀을 다시 펴 봅니다. 잊고 지낸 은혜를 기억나게 하시고, 놓친 말씀이 있어도 낙심하지 않고 오늘 다시 시작하게 해 주세요.", "화": "하나님, 읽은 말씀이 머리에만 머물지 않게 해 주세요. 마음 깊이 새겨 주셔서 오늘 저의 말과 행동에 드러나게 해 주세요.", "수": "하나님, 말씀 속에서 만난 주님의 모습을 기억합니다. 제 형편은 날마다 달라져도 주님은 변하지 않으심을 믿고 의지하게 해 주세요.", "목": "하나님, 말씀 앞에서 깨달은 저의 잘못을 고백합니다. 예수님의 은혜로 용서해 주시고, 성령님의 도우심으로 조금씩 달라지게 해 주세요.", "금": "하나님, 함께 성경을 읽는 친구들과 선생님들을 지켜 주세요. 지친 사람에게 새 힘을 주시고, 서로 격려하며 끝까지 함께 걷게 해 주세요.", "토": "하나님, 한 주 동안 말씀으로 저를 먹여 주셔서 감사합니다. 쉬면서 마음을 가다듬게 하시고, 내일 기쁨으로 주님을 예배하게 해 주세요."};
-const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']]];
+const GUIDE = [['회원가입', ['로그인 화면 아래의 회원가입을 누릅니다.', ['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '선택 항목: 이메일. 비밀번호를 바꿀 때 본인을 확인하는 데에만 쓰며, 적지 않아도 이용할 수 있습니다.', '개인정보 동의에 체크하고 가입하기를 누릅니다.']], ['로그인', ['이름과 비밀번호를 적고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']], ['계정 삭제', ['설정에서 계정 삭제를 누릅니다.', '비밀번호를 적고 계정 삭제하기를 누릅니다. 로그인 화면에서는 이름도 함께 적습니다.', '이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워지며 되돌릴 수 없습니다.']]];
 const HELLO = ['안녕하세요.', '여러분의 경건 생활을 돕기 위해 이 사이트를 만들었습니다.', '27년 한 해 하나님의 은혜가 충만하시길 기도합니다.'];
 for (const open of document.querySelectorAll('.guide, .about')) open.onclick = () => {
-  const hi = open.className === 'about', box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : '이용 방법');
+  const hi = open.classList.contains('about'), box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', hi ? '소개' : '이용 방법');
   top.tabIndex = -1; top.autofocus = true;
   box.append(top);
   if (hi) box.append(...HELLO.map(t => el('p', 'hello', t)));
@@ -192,33 +192,36 @@ const BIBLES = {
   esv: ['ESV', 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.'],
   niv: ['NIV', 'THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.']
 };
-$('#refs').onclick = () => {
+for (const open of document.querySelectorAll('.refs')) open.onclick = () => {
   const box = el('dialog', 'refs'), close = el('button', 'solid', '닫기');
   close.type = 'button'; close.onclick = () => box.close(); box.onclose = () => box.remove();
   box.append(el('h2', '', '참조'));
   for (const v in BIBLES) box.append(el('h3', '', BIBLES[v][0]), el('p', '', BIBLES[v][1]));
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
 };
-/* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다 */
+/* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다. 로그인 화면에서는 이름도 적습니다 */
 function quitting(about, then) {
   const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기'), line = el('div', 'secret'), look = el('button', '', '보기');
   pw.type = 'password'; pw.maxLength = 100; pw.autocapitalize = 'off'; pw.spellcheck = false; pw.setAttribute('autocorrect', 'off'); pw.autocomplete = 'current-password'; label.append(pw); line.append(label, look);
   look.type = 'button'; look.setAttribute('aria-pressed', false);
   look.onclick = () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; look.textContent = on ? '숨기기' : '보기'; look.setAttribute('aria-pressed', on); };
+  const who = el('input'), names = el('label', '', '이름'); who.maxLength = 20; who.autocomplete = 'name'; names.append(who);
   say.setAttribute('role', 'status'); send.type = close.type = 'button';
-  pw.oninput = () => { say.textContent = ''; };
+  who.oninput = pw.oninput = () => { say.textContent = ''; };
   close.onclick = () => box.close(); box.onclose = () => box.remove();
   send.onclick = async () => {
+    if (!me && !who.value.trim()) { say.textContent = '이름을 적어 주세요.'; return; }
     if (!pw.value) { say.textContent = PW.pw; return; }
     send.disabled = true;
     try {
-      const r = await api({ do: 'quit', token: me.token, pw: pw.value });
-      if (r.ok) { line.remove(); say.remove(); send.remove(); box.children[1].textContent = '계정과 기록을 모두 지웠습니다.'; await then(); return; }
-      say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, auth: '나갔다가 다시 들어온 뒤 해 주세요.', last: '교역자가 한 명뿐이라 지울 수 없습니다. 다른 교역자를 먼저 허용해 주세요.' }[r.error] || '지우지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      const on = me || await api({ do: 'login', name: who.value, pw: pw.value });
+      const r = on.error ? on : await api({ do: 'quit', token: on.token, pw: pw.value });
+      if (r.ok) { names.remove(); line.remove(); say.remove(); send.remove(); box.children[1].textContent = '계정과 기록을 모두 지웠습니다.'; await then(on); return; }
+      say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, none: '가입한 이름을 찾지 못했습니다.', name: '가입한 이름을 찾지 못했습니다.', which: '같은 이름으로 가입한 직분이 여럿입니다. 지울 계정으로 로그인한 뒤 설정에서 지워 주세요.', auth: '나갔다가 다시 들어온 뒤 해 주세요.', last: '교역자가 한 명뿐이라 지울 수 없습니다. 다른 교역자를 먼저 허용해 주세요.' }[r.error] || '지우지 못했습니다. 잠시 뒤 다시 해 주세요.';
     } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
     send.disabled = false;
   };
-  box.append(el('h2', '', '계정 삭제'), el('p', '', about + ' 이미 보낸 건의사항은 남습니다.'), line, say, send, close);
+  box.append(el('h2', '', '계정 삭제'), el('p', '', about + ' 이미 보낸 건의사항은 남습니다.'), ...(me ? [] : [names]), line, say, send, close);
   document.body.append(box); box.showModal();
 }
 /* 앱을 켜 둔 채 날이 바뀌면 오늘 날짜로 다시 엽니다 */

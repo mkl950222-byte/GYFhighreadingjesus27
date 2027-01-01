@@ -751,6 +751,11 @@ $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니
   bye(true);
   if (keep.get('bell')) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
 });
+$('#toPrefs').onclick = () => $('#gatePrefs').showModal();
+$('#gatePrefsOff').onclick = () => $('#gatePrefs').close();
+$('#gateQuit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async on => {
+  const left = keep.get('left') || {}; delete left[on.token.split('.')[0]]; keep.set('left', left);
+});
 /* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
 if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();
