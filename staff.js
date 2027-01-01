@@ -116,7 +116,6 @@ function award() {
     if (list.length > 1) head.append(el('small', '', `동점 ${list.length}명`));
     part.append(head, ul); box.append(part);
   }
-  box.append(el('p', 'how-so', '말씀을 읽은 날과 강의를 들은 횟수를 더한 결과입니다.'));
   $('#box').replaceChildren(box);
 }
 
