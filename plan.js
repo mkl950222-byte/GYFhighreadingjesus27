@@ -40,7 +40,7 @@ function pickClass(grade, room, on) {
 const marksOf = m => { const s = new Set(m.marks); for (const [k, v] of Object.entries(m.wait)) v ? s.add(k) : s.delete(k); return s; };
 /* 교사는 본인 기록만 봅니다 */
 const solo = s => /^교사 |[(](교사|부장|부감|총무|회계|찬양)[)]$/.test(s.who);
-const POSTS = [['', '교사'], ['부장', '부장'], ['부감', '부감'], ['총무', '총무'], ['회계', '회계'], ['찬양', '찬양']];   // 직분이 교사일 때 고르는 것
+const POSTS = [['부장', '부장'], ['부감', '부감'], ['총무', '총무'], ['회계', '회계'], ['찬양', '찬양'], ['', '교사']];   // 직분이 교사일 때 고르는 것
 /* 강의가 있는 주일 */
 const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
 const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
