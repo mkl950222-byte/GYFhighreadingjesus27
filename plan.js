@@ -103,13 +103,13 @@ function monthTabs(box, now, pick) {
   box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
 }
 /* 이용 방법 */
-const GUIDE = ['로그인 방법', ['직분, 이름, 학년, 반을 넣습니다. 교역자는 이름과 생년월일을, 교사는 이름만 적습니다.', '비밀번호를 적습니다. 처음이면 쓰고 싶은 것으로 정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
+const GUIDE = ['로그인 방법', [['학생, 담임 및 보조 교사 - 직분, 이름, 생년월일, 학년, 반을 적습니다.', '반을 담당하지 않는 교사 - 이름과 생년월일을 적습니다.'], '비밀번호를 설정합니다.', '개인정보 동의에 체크하고 들어가기를 누릅니다.', '비밀번호를 잊었다면 변경해 주세요.']];
 for (const open of document.querySelectorAll('.guide')) open.onclick = () => {
   const box = el('dialog', 'how'), close = el('button', 'solid', '닫기'), top = el('h2', '', GUIDE[0]);
   top.tabIndex = -1; top.autofocus = true;
   box.append(top);
   const list = el('ol');
-  list.append(...GUIDE[1].map(s => el('li', '', s)));
+  list.append(...GUIDE[1].map(s => { const li = el('li'); li.append(...[].concat(s).map(x => el('div', '', x))); return li; }));
   box.append(list);
   close.type = 'button'; close.onclick = () => box.close();
   box.onclose = () => box.remove();
@@ -194,40 +194,6 @@ $('#refs').onclick = () => {
   box.append(close); document.body.append(box); box.showModal(); box.scrollTop = 0;
 };
 /* 스스로 계정 삭제하기. 비밀번호를 한 번 더 적어야 합니다 */
-/* 본인 확인 질문. 순서를 바꾸면 이미 정한 사람의 질문이 달라지므로 바꾸지 않습니다 */
-const ASKS = ['가장 기억에 남는 선생님의 이름은?', '어릴 때 가장 아끼던 물건은?', '가장 기억에 남는 여행지는?', '가장 감명 깊게 읽은 책은?', '나만 아는 한마디는?'];
-const fillAsks = box => box.replaceChildren(...ASKS.map((t, i) => { const o = el('option', '', t); o.value = i; return o; }));
-const SHORT = '답을 두 글자 이상 적어 주세요.';
-/* 처음 정할 때는 답만, 바꿀 때는 지금 비밀번호도 적습니다 */
-function asking(first) {
-  const box = el('dialog'), q = el('label', '', '질문'), pick = el('select'), a = el('label', '', '답'), input = el('input'), p = el('label', '', '지금 비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '정하기'), close = el('button', 'plain', first ? '다음에' : '닫기');
-  fillAsks(pick); q.append(pick); input.maxLength = 60; input.autocomplete = 'off'; input.autocapitalize = 'off'; a.append(input);
-  pw.type = 'password'; pw.maxLength = 100; pw.autocomplete = 'current-password'; p.append(pw); p.hidden = true;
-  say.setAttribute('role', 'status'); send.type = close.type = 'button';
-  input.oninput = pw.oninput = () => { say.textContent = ''; };
-  close.onclick = () => box.close(); box.onclose = () => box.remove();
-  send.onclick = async () => {
-    if (input.value.replace(/\s/g, '').length < 2) return say.textContent = SHORT;
-    if (!p.hidden && !pw.value) return say.textContent = PW.pw;
-    send.disabled = true;
-    try {
-      const r = await api({ do: 'ask', token: me.token, ask: +pick.value, answer: input.value, pw: pw.value });
-      if (r.ok) { q.remove(); a.remove(); p.remove(); say.remove(); send.remove(); close.textContent = '닫기'; box.children[1].textContent = '정했습니다. 비밀번호를 바꿀 때 이 질문의 답을 적습니다.'; return; }
-      if (r.error === 'pw') { p.hidden = false; say.textContent = '이미 정한 질문이 있습니다. 바꾸려면 지금 비밀번호를 적어 주세요.'; pw.focus(); }
-      else say.textContent = { wrong: '비밀번호가 다릅니다.', wait: PW.wait, short: SHORT, auth: '나갔다가 다시 들어온 뒤 해 주세요.' }[r.error] || '정하지 못했습니다. 잠시 뒤 다시 해 주세요.';
-    } catch { say.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; }
-    send.disabled = false;
-  };
-  box.append(el('h2', '', '본인 확인 질문'), el('p', '', '비밀번호를 바꿀 때 본인인지 확인합니다. 친구가 짐작하기 어려운 답을 적고 기억해 두세요.'), q, a, p, say, send, close);
-  document.body.append(box); box.showModal();
-}
-for (const b of document.querySelectorAll('#asks')) b.onclick = () => asking();
-/* 질문을 정하기 전에 가입한 사람에게 하루에 한 번 정하게 합니다 */
-function askFirst(r) {
-  const today = new Date().toDateString();
-  if (r.ask !== false || parent !== window || keep.get('askLater') === today || document.querySelector('dialog[open], #day:not([hidden]), #reader.on')) return;
-  keep.set('askLater', today); asking(true);
-}
 function quitting(about, then) {
   const box = el('dialog'), label = el('label', '', '비밀번호'), pw = el('input'), say = el('p', 'bad'), send = el('button', 'solid', '계정 삭제하기'), close = el('button', 'plain', '닫기'), line = el('div', 'secret'), look = el('button', '', '보기');
   pw.type = 'password'; pw.maxLength = 100; pw.autocapitalize = 'off'; pw.spellcheck = false; pw.setAttribute('autocorrect', 'off'); pw.autocomplete = 'current-password'; label.append(pw); line.append(label, look);
