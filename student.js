@@ -77,11 +77,11 @@ $('#gate').onsubmit = async e => {
   say('잠시만 기다려 주세요.');
   try {
     if (lost) { await change(role, name, cls, pw); $('#go').disabled = false; return; }
-    const first = role === 'student' && fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same };
-    if (first) return begin(ask, name);
+    const first = fresh === same && !lost, ask = { do: role === 'student' ? 'join' : 'staff', role, name, cls, pw, agree: true, create: fresh === same };
+    if (first) return begin(ask, role === 'student' ? name : called, role !== 'student');
     const r = await api(ask);
     if (r.fresh) {
-      fresh = same;
+      fresh = same; called = r.who || name;
       $('#go').textContent = '새로 시작하기';
       say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(SAY[r.error] || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
@@ -100,18 +100,28 @@ function arrive(r) {
   if (r.bell) keep.set('bellkey', r.bell);
   store(); ahead();
 }
-function begin(ask, name) {
+/* 교역자와 선생님도 같습니다. 본인 말씀 화면을 먼저 열고, 번호를 받으면 보던 곳 그대로 staff.html 로 옮깁니다 */
+let called = '', want = '';
+function begin(ask, name, lead) {
+  staff = lead ? { who: name } : null; want = '';
   const mine = me = { token: '', name, marks: [], wait: {} };
   const job = joining = api(ask).then(r => { if (!r.token) throw r.error || 'server'; return r; });
   keep.set('agree', 1); askAgain(); $('#pw').value = ''; see(false); $('#go').disabled = false; open();
-  job.then(r => { if (me !== mine) return; arrive(r); $('#me').textContent = me.name; if ($('#day').hidden) draw(); if (unsent(me)) later(0); },
-    e => { if (me !== mine) return; me = null; location.hash = ''; open(); say(SAY[e] || '시작하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.', true); })
+  job.then(r => { if (me !== mine) return;
+    if (lead) {
+      const s = { token: r.token, who: r.who }, m = own(s, r.data && !r.data.error ? r.data : null);
+      m.wait = mine.wait; if (mine.hear) m.hear = mine.hear;
+      keep.set('me', m); keep.set('staff', s); keep.set('seen', r.data && !r.data.error ? r.data : null);
+      return location.replace('staff.html' + (want === 'read' ? '' : '#' + (want || 'read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : ''))));
+    }
+    arrive(r); $('#me').textContent = me.name; if ($('#day').hidden) draw(); if (unsent(me)) later(0); },
+    e => { if (me !== mine) return; me = staff = null; location.hash = ''; open(); say(SAY[e] || '시작하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.', true); })
     .finally(() => { if (joining === job) joining = null; });
 }
 
 /* 월별 화면 */
 function open() {
-  if (staff && !host) return location.replace('staff.html' + (reading ? '#read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : /open=today/.test(location.search) ? '/' + TODAY.replace('/', '-') : '') : ''));
+  if (staff && staff.token && !host) return location.replace('staff.html' + (reading ? '#read' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : /open=today/.test(location.search) ? '/' + TODAY.replace('/', '-') : '') : ''));
   $('#gate').hidden = !!me;
   $('#pages').hidden = !!staff; $('#staffPages').hidden = !staff; $('#staffPages').children[2].hidden = !!staff && solo(staff);
   $('#app').hidden = !me;
@@ -645,7 +655,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' || (me && unsent(me))) later(0);
 });
 
-const go = v => host ? host.showTab(v) : location.href = 'staff.html#' + v;
+const go = v => host ? host.showTab(v) : joining ? want = v : location.href = 'staff.html#' + v;
 if (host) $('#staffPages .install').onclick = () => { $('#staffPages .install').hidden = true; host.document.querySelector('#views .install').click(); };
 /* 성경 읽기와 설정 */
 [...document.querySelectorAll('#pages [aria-pressed]')].forEach((b, i, all) => { b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#app').classList.toggle('setting', i === 1); scrollTo(0, 0); }; });
