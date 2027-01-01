@@ -438,7 +438,6 @@ async function showDay() {
   if (x && !canOpen(x)) { history.replaceState(null, '', location.pathname + location.search); showDay(); return hail(0, CLOSED); }
   const was = !$('#day').hidden;
   if (x && !was) listY = scrollY;
-  hush();
   $('#day').hidden = !x;
   $('#app').hidden = !me || !!x;
   if (!x) { if (me && was) { draw(); scrollTo(0, listY); } return; }
@@ -523,13 +522,13 @@ function fill(x, data) {
     b.setAttribute('aria-pressed', b.dataset.v === tab);
     b.onclick = () => { tab = b.dataset.v; fill(x, data); scrollTo(0, 0); };
   }
-  hush(); box.replaceChildren(); page = null; $('#day').classList.remove('booked');
+  box.replaceChildren(); page = null; $('#day').classList.remove('booked');
   if (tab !== 'read') { box.append(el('h2', '', '해설'), el('p', 'p', data.h), el('h2', '', '적용'), el('p', 'p', data.a)); if (data.p) { const pray = el('section', 'pray'); pray.append(...prayer(data.p)); box.append(pray); } return; }
-  const text = el('div', 'text'), bar = el('div', 'bibles'), ear = el('div', 'ear'), day = x.key.replace('/', '-');
+  const text = el('div', 'text'), bar = el('div', 'bibles'), day = x.key.replace('/', '-');
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '성경 고르기');
   let turn = 0;
   const draw = async () => {
-    const now = ++turn, on = picks.slice(); hush(); ear.hidden = true;
+    const now = ++turn, on = picks.slice();
     for (const b of bar.children) b.setAttribute('aria-pressed', on.includes(b.dataset.v));
     const slow = setTimeout(() => { text.replaceChildren(el('p', 'empty', '본문을 불러오고 있습니다.')); done.hidden = true; }, 200);
     try {
@@ -539,7 +538,7 @@ function fill(x, data) {
       if (now !== turn) return;
       const nodes = on.length > 1 ? beside(lists, on.map(v => BIBLES[v][0])) : verses(lists[0]);
       page = at => lay(box, text, done, nodes, at);
-      if (canSpeak) aloud(ear, nodes, /^(esv|niv)$/.test(on[0]) ? 'en-US' : 'ko-KR'); page(0); done.onclick = () => typing(x.key, lists[0], paint);
+      page(0); done.onclick = () => typing(x.key, lists[0], paint);
     } catch {
       clearTimeout(slow);
       if (now !== turn) return;
@@ -561,17 +560,16 @@ function fill(x, data) {
   }
   const paint = () => { const on = marks().has(x.key); done.disabled = on; done.setAttribute('aria-pressed', on); done.textContent = on ? '읽은 날로 표시했습니다' : '끝까지 읽었습니다'; };
   done.type = 'button';
-  paint(); box.append(bar, ear, text, done); draw();
+  paint(); box.append(bar, text, done); draw();
 }
 /* 태블릿과 펼친 폴드에서는 두 쪽을 나란히 놓고 책장처럼 넘깁니다. 휴대폰과 컴퓨터는 아래로 읽습니다 */
 const wide = matchMedia('(min-width: 600px) and (min-height: 480px) and (pointer: coarse)');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let page = null, spot = 0, shape = '', seek = null;
+let page = null, spot = 0, shape = '';
 function lay(box, text, done, nodes, at) {
   const on = wide.matches;
   $('#day').classList.toggle('booked', on);
   shape = `${on} ${innerWidth} ${on ? innerHeight : ''}`;
-  seek = null;
   if (!on) { text.replaceChildren(...nodes); if (done.parentNode !== box) text.after(done); done.hidden = false; return; }
   spot = 0;
   scrollTo(0, 0);
@@ -627,12 +625,6 @@ function lay(box, text, done, nodes, at) {
     timer = setTimeout(finish, ms + 20);
   };
   const flip = d => { if (start(d)) settle(true); };
-  /* 읽어 주는 절이 있는 쪽으로 넘깁니다 */
-  seek = n => {
-    if (way) return;
-    const to = Math.floor(Math.round((n.getBoundingClientRect().left - L.flow.getBoundingClientRect().left) / w - .05) / 2);
-    if (to === k + 1) flip(1); else if (to !== k && to >= 0 && to <= last) { k = to; rest(); }
-  };
   back.onclick = () => flip(-1); next.onclick = () => flip(1);
   let from = null;
   book.onpointerdown = e => { if (e.isPrimary) from = { x: e.clientX, y: e.clientY, at: e.timeStamp, d: 0 }; else from = null; };
@@ -664,65 +656,6 @@ addEventListener('resize', () => {
   if (shape !== `${on} ${innerWidth} ${on ? innerHeight : ''}` && (on || shape.startsWith('true'))) page(spot);
 });
 if (document.fonts) document.fonts.ready.then(() => { if (page && wide.matches && !$('#day').hidden) page(spot); });
-
-/* 본문 듣기: 휴대폰이나 컴퓨터에 들어 있는 목소리로 한 절씩 읽습니다. 멈췄다가 누르면 그 절부터 이어 읽습니다 */
-const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-let quiet = null, awake = null;
-function hush() { if (quiet) quiet(); }
-function aloud(ear, nodes, lang) {
-  const b = el('button', '', '본문 듣기'), say = el('p'), list = [];
-  nodes.forEach((n, i) => {
-    if (n.tagName === 'H2') list.push([i, n.textContent]);
-    else if (n.classList.contains('v')) {
-      const p = (n.classList.contains('pair') ? n.querySelector('p') : n).cloneNode(true);
-      for (const x of p.querySelectorAll('b, small')) x.remove();
-      if (p.textContent.trim() && p.textContent !== GAP) list.push([i, p.textContent]);
-    }
-  });
-  let at = 0, run = 0, wait = 0, now = null;   // now 를 잡아 두지 않으면 어떤 브라우저는 끝났다고 알려 주지 않습니다
-  const light = i => {
-    for (const x of document.querySelectorAll('.saying')) x.classList.remove('saying');
-    const n = nodes[i]; if (!n || n.tagName === 'H2') return;
-    for (const f of document.querySelectorAll('.book .flow')) f.children[i].classList.add('saying');
-    n.classList.add('saying');
-    if (seek) return seek(n);
-    const r = n.getBoundingClientRect();
-    if (r.top < 120 || r.bottom > innerHeight - 110) scrollTo({ top: scrollY + r.top - innerHeight * .3, behavior: still.matches ? 'auto' : 'smooth' });
-  };
-  const stop = t => {
-    run++; clearTimeout(wait); quiet = null; speechSynthesis.cancel(); light(-1);
-    b.textContent = at ? '이어 듣기' : '본문 듣기'; b.setAttribute('aria-pressed', false); ear.classList.remove('on'); say.textContent = t || '';
-    if (awake) { awake.then(w => w && w.release()).catch(() => {}); awake = null; }
-  };
-  const next = () => {
-    if (at >= list.length) { at = 0; return stop(); }
-    const mine = ++run, [i, t] = list[at], cut = t.match(/.{1,110}(?=\s|$)|.{1,110}/gs).filter(x => x.trim());
-    light(i);
-    const one = j => {
-      if (mine !== run) return;
-      if (j === cut.length) { at++; return next(); }
-      now = new SpeechSynthesisUtterance(cut[j].trim()); now.lang = lang; now.rate = .95;
-      const voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').slice(0, 2) === lang.slice(0, 2) && v.localService);
-      if (voice) now.voice = voice;
-      now.onstart = () => clearTimeout(wait);
-      now.onend = () => one(j + 1);
-      now.onerror = () => { if (mine === run) stop('이 기기에서는 본문을 읽어 줄 수 없습니다. 휴대폰 설정에서 음성(TTS)을 확인해 주세요.'); };
-      speechSynthesis.speak(now);
-    };
-    one(0);
-  };
-  b.type = 'button'; b.setAttribute('aria-pressed', false); say.setAttribute('role', 'status');
-  b.onclick = () => {
-    if (quiet) return stop();
-    hush(); quiet = stop; say.textContent = ''; b.textContent = '멈추기'; b.setAttribute('aria-pressed', true); ear.classList.add('on');
-    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
-    clearTimeout(wait); wait = setTimeout(() => stop('이 기기에서는 본문을 읽어 줄 수 없습니다. 휴대폰 설정에서 음성(TTS)을 확인해 주세요.'), 6000);
-    if (navigator.wakeLock) awake = navigator.wakeLock.request('screen').catch(() => null);
-    next();
-  };
-  ear.replaceChildren(b, say); ear.hidden = !list.length;
-}
-addEventListener('pagehide', () => hush());
 
 /* 끝까지 읽은 뒤 그날 본문에서 고른 한 구절을 직접 써야 읽은 날로 인정합니다. 띄어쓰기와 문장 부호는 보지 않습니다 */
 const bare = t => t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '').toLowerCase();

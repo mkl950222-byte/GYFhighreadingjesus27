@@ -24,7 +24,7 @@ function read(day) {
 }
 function showTab(v) {
   if (v === 'join' && solo(me)) v = 'read';
-  if (frame) { frame.classList.remove('on'); if (frame.contentWindow.hush) frame.contentWindow.hush(); }
+  if (frame) frame.classList.remove('on');
   document.documentElement.classList.remove('under');
   view = v; history.replaceState(null, '', v === 'read' ? location.pathname : '#' + v); draw(); scrollTo(0, 0); load();
 }
