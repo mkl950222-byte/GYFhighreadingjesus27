@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="bar wrap"><span id="state" role="status"></span><button type="button" id="home" hidden>홈 화면에 추가</button></div>
+<div class="bar wrap"><span id="state" role="status"></span><button type="button" id="home" hidden>앱 추가</button></div>
 
 <section id="gate" hidden>
  <h2>전용 주소로 한 번 열어 주세요</h2>
@@ -54,7 +54,7 @@
  <div class="acts"><button type="button" id="vno" class="no">취소</button><button type="submit" class="main">저장</button></div>
 </form></dialog>
 
-<dialog id="how" aria-labelledby="hhead"><h2 id="hhead">홈 화면에 추가</h2><p id="htext"></p><div class="acts"><button type="button" id="hok" class="main">확인</button></div></dialog>
+<dialog id="how" aria-labelledby="hhead"><h2 id="hhead">앱 추가</h2><p id="htext"></p><p id="hkey" hidden>추가한 앱을 처음 열 때 전용 주소를 한 번 붙여 넣으셔야 합니다.</p><div class="acts"><button type="button" id="hcopy" class="no" hidden>전용 주소 복사</button><button type="button" id="hok" class="main">확인</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
 <script src="config.js"></script>
 <script src="app.js"></script>

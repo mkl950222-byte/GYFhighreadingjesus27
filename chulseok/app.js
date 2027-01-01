@@ -99,7 +99,6 @@ function build(cs, list) {
     }));
   const here = list.filter(s => cs.some(c => c.name === s.cls)), no = () => h('td', { className: 'none' });
   $('main').replaceChildren(side(cs.slice(0, half), cs.slice(0, half).map(c => c.name).join(', ')), side(cs.slice(half), cs.slice(half).map(c => c.name).join(', ')),
-    h('p', { className: 'help' }, '출석한 칸에 1, 결석한 칸에 0을 적으면 합계가 자동으로 계산됩니다.', h('br'), '새로 온 학생은 비어 있는 이름 칸을 누르고 적습니다.'),
     h('table', { className: 'all', ariaLabel: '고등부 전체' }, wide(), h('tbody', {},
       total(here.filter(s => s.sex === 'm'), '남자', [h('th', { scope: 'rowgroup', rowSpan: 3, className: 'cls' }, '고등부 전체')], no()), total(here.filter(s => s.sex === 'f'), '여자', [], no()), total(here, '총합', [], no(), 'foot end'))));
   if (at && !cell()) pick(null);
@@ -239,18 +238,24 @@ addEventListener('online', () => { if (S) { wait = 0; sync(); } });
 addEventListener('storage', e => { if (e.key === STORE && S) { const n = read(); if (n) { S = n; draw(); } else location.reload(); } });
 document.addEventListener('visibilitychange', () => { if (S && (document.hidden ? waiting() : Date.now() - seen > 15000)) sync(); });
 
-/* ---------- 홈 화면에 추가 ---------- */
+/* ---------- 앱 추가: 휴대폰은 홈 화면에, Mac은 앱으로 ---------- */
 let ask = null;
-const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(navigator.userAgent);
-const inside = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('home').hidden = inside; });
-addEventListener('appinstalled', () => { $('home').hidden = true; toast('홈 화면에 추가했습니다.'); });
-$('home').hidden = inside || !(ios || droid);
+const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(ua), safari = /Safari\//.test(ua) && !/Chrom|Edg|Android|CriOS|FxiOS/.test(ua);
+const inside = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+addEventListener('appinstalled', () => { $('home').hidden = true; toast('앱을 추가했습니다.'); });
+$('home').hidden = inside();
 $('home').onclick = async () => {
   if (ask) { const a = ask; ask = null; return a.prompt(); }
-  $('htext').textContent = ios ? 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 골라 주세요.' : 'Chrome 오른쪽 위의 점 세 개를 누르고 "홈 화면에 추가"를 골라 주세요. 메뉴에 없으면 먼저 "Chrome에서 열기"를 눌러 주세요.';
+  $('htext').textContent = ios ? 'Safari의 공유 단추를 누르고 "홈 화면에 추가"를 골라 주세요.'
+    : droid ? 'Chrome 오른쪽 위의 점 세 개를 누르고 "홈 화면에 추가"를 골라 주세요. 메뉴에 없으면 먼저 "Chrome에서 열기"를 눌러 주세요.'
+    : safari ? 'Safari 위쪽 메뉴에서 "파일", "Dock에 추가"를 차례로 눌러 주세요.'
+    : 'Chrome 오른쪽 위의 점 세 개를 누르고 "전송, 저장, 공유"에서 "페이지를 앱으로 설치"를 골라 주세요.';
+  // Safari로 추가한 앱은 기록을 따로 두어서, 처음 한 번은 전용 주소를 넣어야 열린다
+  const own = (ios || safari) && S; $('hkey').hidden = $('hcopy').hidden = !own;
   $('how').showModal();
 };
+$('hcopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#' + S.key); $('hcopy').textContent = '복사했습니다'; } catch { $('hkey').textContent = location.origin + location.pathname + '#' + S.key; } };
 $('hok').onclick = () => $('how').close();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 start();
