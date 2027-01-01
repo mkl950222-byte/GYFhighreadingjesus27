@@ -35,20 +35,23 @@ const SAY = {
 };
 function say(t, bad) { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); }
 function askAgain() { fresh = ''; $('#go').textContent = lost ? '비밀번호 바꾸기' : '들어가기'; say(''); }
-/* 비밀번호 바꾸기: 지금 비밀번호를 아는 본인만 바꿉니다 */
+/* 비밀번호 바꾸기: 본인만 바꿉니다. 이 기기에서 로그인한 적이 있거나 교역자의 생년월일이 맞으면 바로,
+   아니면 지금 비밀번호를 적는 칸을 엽니다. 기기에는 이름 없이 확인용 번호만 남깁니다 */
+const knows = r => { const a = keep.get('own') || []; if (r.own && !a.includes(r.own)) keep.set('own', [...a, r.own].slice(-5)); };
 let lost = false;
 function setLost(on) {
-  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = !on;
+  lost = on; $('#pw').value = $('#old').value = ''; $('#oldBox').hidden = true;
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
   $('#pwName').textContent = on ? '새로 쓸 비밀번호' : '비밀번호 (숫자, 문자, 특수 기호)';
   $('#terms').hidden = on;
   $('#lost').textContent = on ? '로그인으로 돌아가기' : '비밀번호 바꾸기';
   askAgain();
 }
-$('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름을 적고, 지금 비밀번호와 새로 쓸 비밀번호를 적어 주세요.'); };
-const wrong = (e, role) => e === 'wrong' && role === 'clergy' ? '생년월일이나 비밀번호가 다릅니다.' : SAY[e];
+$('#lost').onclick = () => { setLost(!lost); if (lost) say('직분과 이름을 적고 새로 쓸 비밀번호를 정해 주세요.'); };
+const wrong = (e, role) => e === 'wrong' && role === 'clergy' ? lost ? '생년월일이나 지금 비밀번호가 다릅니다.' : '생년월일이나 비밀번호가 다릅니다.' : e === 'wrong' && lost ? '지금 비밀번호가 다릅니다.' : SAY[e];
 async function change(role, name, cls, pw, birth) {
-  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value });
+  const r = await api({ do: 'forgot', role, name, cls, pw, birth, old: $('#old').value, own: keep.get('own') || [] });
+  if (r.error === 'need') { $('#oldBox').hidden = false; $('#old').focus(); return say('이 기기에서는 로그인한 적이 없어 본인인지 알 수 없습니다. 지금 비밀번호도 적어 주세요.', true); }
   if (r.error) return say(wrong(r.error, role) || '바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
   setLost(false);
   say('비밀번호를 바꿨습니다. 새 비밀번호로 들어와 주세요.');
@@ -75,7 +78,7 @@ $('#gate').onsubmit = async e => {
   const name = $('#name').value.trim(), role = $('#role').value, cls = alone(role) ? '' : $('#room').value;
   const birth = role === 'clergy' ? $('#birth').value.replace(/\D/g, '') : undefined;
   const pw = $('#pw').value, same = JSON.stringify([name, role, cls]);
-  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : role === 'clergy' && !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#old').value ? 'old' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
+  const lack = !role ? 'role' : !alone(role) && !cls ? 'cls' : role === 'clergy' && !/^(19|20)\d{6}$/.test(birth) ? 'birth' : lost && !$('#oldBox').hidden && !$('#old').value ? 'old' : !pw ? 'pw' : !lost && !$('#agree').checked ? 'agree' : '';
   if (lack) return say(SAY[lack], true);
   $('#go').disabled = true;
   say('잠시만 기다려 주세요.');
@@ -90,7 +93,7 @@ $('#gate').onsubmit = async e => {
       say(`${r.who || `${CLASSES[cls]} ${name}`}, 처음 시작합니다. 적은 것이 모두 맞는지 보고 비밀번호를 기억해 두세요.`);
     } else if (!r.token) say(wrong(r.error, role) || '들어가지 못했습니다. 잠시 뒤 다시 해 주세요.', true);
     else {
-      agreed(role); askAgain(); $('#pw').value = $('#birth').value = ''; see(false);
+      knows(r); agreed(role); askAgain(); $('#pw').value = $('#birth').value = ''; see(false);
       if (role === 'student') { arrive(r); open(); }
       else { keep.set('staff', { token: r.token, who: r.who }); keep.set('seen', r.data && !r.data.error ? r.data : null); own({ token: r.token, who: r.who }, r.data); location.replace('staff.html'); }
     }
@@ -113,6 +116,7 @@ function begin(ask, name, lead) {
   const job = joining = api(ask).then(r => { if (!r.token) throw r.error || 'server'; return r; });
   agreed(ask.role); askAgain(); $('#pw').value = $('#birth').value = ''; see(false); $('#go').disabled = false; open();
   job.then(r => { if (me !== mine) return;
+    knows(r);
     if (lead) {
       const s = { token: r.token, who: r.who }, m = own(s, r.data && !r.data.error ? r.data : null);
       m.wait = mine.wait; if (mine.hear) m.hear = mine.hear;
@@ -638,6 +642,7 @@ async function sync() {
     me.marks = r.marks; me.heard = r.heard || [];
     const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)) || Object.keys(heard).some(k => !me.heard.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
     if (turned) { day = r.day; free = !!r.open; }
+    knows(r);
     if (r.key) me.key = r.key;
     if (r.bell) keep.set('bellkey', r.bell);
     if (r.name) { me.name = r.name; $('#me').textContent = r.name; }
