@@ -1,5 +1,5 @@
 // 연결이 없어도 화면이 열리게 마지막 파일을 남겨 둡니다. 이름과 기록은 여기에 없습니다.
-const BOX = 'chulseok-5', FILES = ['./', 'style.css', 'first.js', 'config.js', 'app.js', 'manifest.webmanifest', 'nanumsquare-regular.woff2', 'nanumsquare-bold.woff2', 'book-192.png'];
+const BOX = 'chulseok-6', FILES = ['./', 'style.css', 'first.js', 'config.js', 'app.js', 'manifest.webmanifest', 'nanumsquare-regular.woff2', 'nanumsquare-bold.woff2', 'cross-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(b => b.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('chulseok-') && n !== BOX).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
