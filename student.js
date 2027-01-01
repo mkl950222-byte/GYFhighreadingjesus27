@@ -47,7 +47,7 @@ function setMode(to) {
   $('#pw').value = $('#old').value = ''; see(false);
   $('#oldBox').hidden = $('#codeBox').hidden = true;
   $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
-  $('#signup').hidden = on;
+  $('#signup').hidden = $('#toPrefs').hidden = on;
   $('#mailBox').hidden = $('#terms').hidden = to !== 'join';
   classes();
   $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
