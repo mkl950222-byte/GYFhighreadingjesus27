@@ -47,7 +47,7 @@ function setMode(to) {
   $('#pw').value = $('#old').value = ''; see(false);
   $('#oldBox').hidden = $('#codeBox').hidden = true;
   $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
-  $('#signup').hidden = $('#toPrefs').hidden = on;
+  $('#signup').hidden = $('#toPrefs').hidden = on; $('#gate .head').classList.toggle('mid', on);
   $('#mailBox').hidden = $('#terms').hidden = to !== 'join';
   classes();
   $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
@@ -447,7 +447,7 @@ let picks = (keep.get('bibles') || []).filter(v => BIBLES[v]);
 if (!picks.length) picks = ['nkr'];
 const texts = new Map(), said = new Map();
 function notes(day) {
-  if (!said.has(day)) { const job = fetch(`day/${day}.json?v=2`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); said.set(day, job); job.catch(() => said.delete(day)); }
+  if (!said.has(day)) { const job = fetch(`day/${day}.json?v=3`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); said.set(day, job); job.catch(() => said.delete(day)); }
   return said.get(day);
 }
 function nkr(day, v = 'nkr') {
