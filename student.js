@@ -48,7 +48,7 @@ function setMode(to) {
   $('#oldBox').hidden = $('#codeBox').hidden = true;
   $('#modes').hidden = $('#toLogin').hidden = $('#roleBox').hidden = $('#birthBox').hidden = !on;
   $('#signup').hidden = $('#toPrefs').hidden = on; $('#gate .head').classList.toggle('mid', on);
-  $('#mailBox').hidden = $('#terms').hidden = to !== 'join';
+  $('#mailBox').hidden = $('#terms').hidden = to !== 'join'; $('#holdBox').hidden = on;
   $('#toJoin').setAttribute('aria-pressed', to === 'join'); $('#lost').setAttribute('aria-pressed', lost);
   classes();
   $('#pw').autocomplete = on ? 'new-password' : 'current-password';
@@ -106,6 +106,7 @@ $('#resend').onclick = () => { $('#code').value = ''; again = true; $('#gate').r
 $('#pw').oninput = $('#old').oninput = $('#code').oninput = $('#email').oninput = () => lost ? say('') : askAgain();
 function see(on) { $('#pw').type = $('#old').type = on ? 'text' : 'password'; $('#see').textContent = on ? '숨기기' : '보기'; $('#see').setAttribute('aria-pressed', on); }
 $('#see').onclick = () => see($('#pw').type === 'password');
+$('#hold').checked = !keep.get('brief'); $('#hold').onchange = () => keep.set('brief', $('#hold').checked ? null : 1);
 $('#agree').checked = keep.get('agree') === 3;   // 생년월일과 이메일까지 동의한 적이 있을 때만
 pickClass($('#grade'), $('#room'), startOver);
 const alone = role => role === 'clergy' || role === 'teacher';   // 맡은 반을 고르지 않는 직분

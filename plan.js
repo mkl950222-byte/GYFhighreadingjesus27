@@ -92,6 +92,18 @@ async function api(body) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
+/* 로그인 유지를 끈 기기에서는 앱이나 창을 닫았다가 열면 나간 것으로 합니다. 못 보낸 표시와 알림 시간은 나갈 때처럼 남깁니다 */
+if (keep.get('brief') && !sessionStorage.getItem('on') && keep.get('me')) {
+  const was = keep.get('me'), bell = keep.get('bell');
+  putBy(was, bell ? { bell: bell.at } : {});
+  for (const k of ['me', 'staff', 'seen', 'bell']) keep.set(k, null);
+  forget();
+  if (bell) (async () => {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) { await api({ do: 'bell', token: was.token, at: '', to: sub.endpoint }); if (!keep.get('bell')) await sub.unsubscribe(); }
+  })().catch(() => {});
+}
+try { sessionStorage.setItem('on', 1); } catch {}
 function monthTabs(box, now, pick) {
   box.replaceChildren(...MONTHS.map(m => {
     const b = el('button', '', m + '월');
