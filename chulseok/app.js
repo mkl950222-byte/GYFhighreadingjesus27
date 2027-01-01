@@ -77,7 +77,6 @@ function draw() {
 function build(cs, list) {
   const days = cols(), half = Math.ceil(cs.length / 2), th = (t, c = '') => h('th', { scope: 'col', className: c }, t);
   rows = []; sums = [];
-  $('title').textContent = `2027년 ${month}월 고등부 출석표`;
   const wide = () => h('colgroup', {}, h('col', { className: 'w1' }), h('col', { className: 'w2' }), ...days.map(() => h('col')), h('col', { className: 'w3' }), h('col', { className: 'w4' }));
   const total = (who, label, first, last, cls = 'foot') => {
     const tds = [...days, 0].map(() => h('td')); sums.push({ who: who.map(s => s.id), tds });
