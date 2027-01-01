@@ -104,9 +104,10 @@ $('#gate').onsubmit = async e => {
 const agreed = role => keep.set('agree', role === 'clergy' || keep.get('agree') === 2 ? 2 : 1);
 function arrive(r) {
   me = { ...(me || { wait: {} }), token: r.token, name: r.name, marks: r.marks, heard: r.heard, key: r.key };
+  takeBack(me);
   if (r.day) { day = r.day; free = !!r.open; }
   if (r.bell) keep.set('bellkey', r.bell);
-  store(); ahead();
+  store(); ahead(); ring(); if (unsent(me)) later(0);
 }
 /* 교역자와 선생님도 같습니다. 본인 말씀 화면을 먼저 열고, 번호를 받으면 보던 곳 그대로 staff.html 로 옮깁니다 */
 let called = '', want = '';
@@ -361,6 +362,20 @@ $('#bell').onclick = () => {
   };
   document.body.append(box); box.showModal();
 };
+
+/* 나갈 때 껐던 알림을 다시 들어오면 같은 시간으로 켭니다 */
+async function ring() {
+  const at = keep.get('ring');
+  if (!at || !me || !me.token) return;
+  keep.set('ring', null);
+  if (keep.get('bell') || !window.Notification || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker.ready, key = keep.get('bellkey') || (await api({ do: 'bellkey' })).key;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+    if (!(await api({ do: 'bell', token: me.token, at, to: sub.endpoint })).ok) return;
+    keep.set('bell', { at }); if (me && $('#bell')) drawToday();
+  } catch { keep.set('ring', at); }
+}
 
 /* 하루 화면: 본문, 해설과 적용 */
 let tab = 'read', listY = 0;
@@ -637,7 +652,7 @@ async function sync() {
     if (me !== who) return;
     if (r.error === 'pending') return host ? host.showTab('read') : location.replace('staff.html');
     if (r.error === 'auth' && host) return host.leave();
-    if (r.error === 'auth') { me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); note(''); open(); say('다시 들어와 주세요.'); return; }
+    if (r.error === 'auth') { putBy(me); me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); note(''); open(); say('다시 들어와 주세요.'); return; }
     if (r.error) throw new Error(r.error);
     me.marks = r.marks; me.heard = r.heard || [];
     const lost = Object.keys(set).some(k => set[k] && !r.marks.includes(k)) || Object.keys(heard).some(k => !me.heard.includes(k)), turned = !!r.day && (r.day !== day || !!r.open !== free);
@@ -676,24 +691,26 @@ $('#leave').onclick = async () => {
     await sync();
     if (me && unsent(me)) { $('#out').close(); note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.'); return; }
   }
-  if (keep.get('bell')) try { await bellOff(); } catch { $('#out').close(); note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  if (keep.get('bell')) try { await bellOff(true); } catch { $('#out').close(); note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); return; }
   bye();
 };
-function bye() {
-  if (host) return host.leave();
+function bye(gone) {
+  if (host) return host.leave(gone);
+  if (!gone) putBy(me);
   forget();
   $('#cheer').hidden = true;
   me = staff = null; keep.set('staff', null); keep.set('seen', null); store(); $('#out').close(); $('#name').value = ''; note(''); open();
   $('#pages').children[0].click();
 }
 $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
-  bye();
+  bye(true);
   if (keep.get('bell')) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
 });
 /* 아이콘을 길게 눌러 오늘 말씀을 고르면 바로 그날 본문으로 */
 if (/open=today/.test(location.search)) { const { x } = today(new Date()); history.replaceState(null, '', location.pathname + (me && x && x.text !== '복습' ? '#' + x.key.replace('/', '-') : '')); }
 open();
 sync();
+ring();
 /* 기다리지 않게 미리 받아 둡니다: 오늘과 다음 날의 본문, 해설 */
 const calm = window.requestIdleCallback || (f => setTimeout(f, 600));
 function ahead() {

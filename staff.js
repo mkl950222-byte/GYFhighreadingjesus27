@@ -9,7 +9,7 @@ function open() {
   $('#app').hidden = !me;
   if (me) { $('#me').textContent = me.who; $('#views [data-v=join]').hidden = solo(me); if (solo(me)) { whose = 'me'; if (view === 'join') view = 'read'; } } else location.replace('./');
 }
-function leave() { me = null; people = null; if (frame) frame.remove(); frame = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
+function leave(gone) { if (gone !== true) putBy(keep.get('me')); me = null; people = null; if (frame) frame.remove(); frame = null; forget(); keep.set('seen', null); keep.set('me', null); keep.set('staff', null); open(); }
 /* 성경 읽기는 이 화면 안에 미리 열어 두고, 누르면 바로 보여 줍니다 */
 let frame = null;
 function ready(day) {
@@ -241,13 +241,13 @@ $('#leave').onclick = async () => {
     try { await flush(); } catch {}
     if (unsent(own(me))) return note('저장되지 않은 기록이 있어 아직 나갈 수 없습니다.');
   }
-  if (keep.get('bell')) try { await bellOff(); } catch { return note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
+  if (keep.get('bell')) try { await bellOff(true); } catch { return note('알림을 끄지 못해 아직 나갈 수 없습니다. 인터넷 연결을 확인해 주세요.'); }
   leave();
 };
 $('#quit').onclick = () => quitting('계정을 지우면 되돌릴 수 없습니다. 이름과 비밀번호, 그동안의 성경읽기 기록이 모두 지워집니다.', async () => {
   const bell = keep.get('bell');
   if (bell) try { keep.set('bell', null); await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
-  leave();
+  leave(true);
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#card').open) load(); });
 

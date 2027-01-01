@@ -44,10 +44,28 @@ const solo = s => /^교사 /.test(s.who);
 const SUNDAYS = PLAN.flatMap(([week], w) => { const d = sunday(w); return FILMS[week] ? [{ w, film: true, key: dayKey(d), m: d.getMonth() + 1, d: d.getDate(), wd: '주일' }] : []; });
 const heardOf = m => new Set([...(m.heard || []), ...Object.keys(m.hear || {})]);
 const unsent = m => Object.keys(m.wait).length + Object.keys(m.hear || {}).length;
+/* 나가도 이어지는 것: 보던 강의 영상, 아직 보내지 못한 표시, 알림 시간을 이름 없이 번호로만 남겼다가
+   같은 사람이 다시 들어오면 돌려줍니다. 읽은 날과 들은 강의는 서버에 있습니다 */
+function putBy(m, more) {
+  if (!m || !m.token) return;
+  const id = m.token.split('.')[0], all = Object.entries(keep.get('left') || {}), was = all.find(x => x[0] === id), now = { ...(was && was[1]), film: m.film, wait: m.wait, hear: m.hear, ...more };
+  if (keep.get('ring')) { now.bell = keep.get('ring'); keep.set('ring', null); }
+  keep.set('left', Object.fromEntries([...all.filter(x => x[0] !== id), [id, now]].slice(-5)));
+}
+function takeBack(m) {
+  const all = keep.get('left') || {}, id = m.token.split('.')[0], x = all[id];
+  if (!x) return m;
+  delete all[id]; keep.set('left', all);
+  if (x.film) m.film = { ...x.film, ...m.film };
+  m.wait = { ...x.wait, ...m.wait };
+  if (x.hear) m.hear = { ...x.hear, ...m.hear };
+  if (x.bell) keep.set('ring', x.bell);
+  return m;
+}
 /* 교역자와 선생님 본인의 읽기 기록. 서버에서 받은 것이 있으면 새로 고칩니다 */
 function own(staff, r) {
   let m = keep.get('me');
-  if (!m || m.token !== staff.token) m = { token: staff.token, name: staff.who, marks: [], wait: {} };
+  if (!m || m.token !== staff.token) m = takeBack({ token: staff.token, name: staff.who, marks: [], wait: {} });
   m.name = staff.who;
   if (r && r.mine) { m.marks = r.mine; m.heard = r.heard; m.key = r.key; }
   keep.set('me', m);
@@ -57,13 +75,14 @@ function forget() {
   if (window.caches) caches.delete('mine');
   if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
 }
-async function bellOff() {
+async function bellOff(leaving) {
   const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
   if (sub) {
     const r = await api({ do: 'bell', token: me.token, at: '', to: sub.endpoint });
     if (r.error && r.error !== 'auth') throw new Error(r.error);
     await sub.unsubscribe();
   }
+  if (leaving) putBy(keep.get('me'), { bell: (keep.get('bell') || {}).at });
   keep.set('bell', null);
 }
 async function api(body) {
