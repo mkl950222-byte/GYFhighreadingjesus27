@@ -1,5 +1,7 @@
 // 이름과 기록은 여기에 없습니다. 전용 주소의 열쇠가 있어야 구글 시트에서 받아 옵니다.
 'use strict';
+// 새 판으로 바뀌는 사이에 지난 화면과 새 코드가 섞이면 다시 받는다
+if (typeof apple === 'undefined') { setTimeout(() => location.reload(), 1500); throw Error('다시 받는 중'); }
 const $ = i => document.getElementById(i), STORE = 'chulseok-2027';
 const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
 const DAYS = []; for (let d = new Date(2027, 0, 3); d.getFullYear() === 2027; d.setDate(d.getDate() + 7)) DAYS.push([d.getMonth() + 1, d.getDate()]);
@@ -209,8 +211,11 @@ $('cdrop').onclick = () => { const s = now_; $('card').close(); keep({ ...s, to:
 
 /* ---------- 열기 ---------- */
 const KEY = /([A-Za-z0-9_-]{32,64})\s*$/;
-function show() { $('gate').hidden = true; $('book').hidden = $('state').hidden = false; shape = ''; tabs(); draw(); }
-function gate(t) { pick_(); $('book').hidden = $('state').hidden = true; $('gate').hidden = false; $('gerr').hidden = !t; $('gerr').textContent = t || ''; }
+function show() {
+  if (apple && location.hash.slice(1) !== S.key) history.replaceState(null, '', location.pathname + '#' + S.key);
+  $('gate').hidden = true; $('book').hidden = $('state').hidden = false; $('home').hidden = inside(); shape = ''; tabs(); draw();
+}
+function gate(t) { pick_(); $('book').hidden = $('state').hidden = $('home').hidden = true; $('gate').hidden = false; $('gerr').hidden = !t; $('gerr').textContent = t || ''; }
 const pick_ = () => { at = null; $('pad').hidden = true; document.body.classList.remove('typing'); };
 function lost() { S = null; localStorage.removeItem(STORE); gate('전용 주소가 맞지 않습니다. 받으신 주소를 다시 확인해 주세요.'); }
 async function enter(key) {
@@ -226,8 +231,8 @@ async function enter(key) {
 $('gform').onsubmit = e => { e.preventDefault(); const k = $('gkey').value.match(KEY)?.[1]; k ? enter(k) : gate('전용 주소를 끝까지 붙여 넣어 주세요.'); };
 function start() {
   const key = location.hash.slice(1).match(KEY)?.[1]; S = read();
-  // 앱 안의 작은 창에서는 "Chrome에서 열기"로 옮겨 갈 수 있게 주소를 그대로 둔다
-  if (key && !/; wv\)/.test(navigator.userAgent)) history.replaceState(null, '', location.pathname);
+  // 앱 속 화면에서는 "Chrome에서 열기"로 옮겨 갈 수 있게 주소를 그대로 둔다
+  if (key && !apple && !inapp) history.replaceState(null, '', location.pathname);
   if (S && (!key || key === S.key)) { show(); sync(); }
   else if (key) { $('gate').hidden = false; $('gkey').value = key; enter(key); }
   else gate();
@@ -237,24 +242,40 @@ addEventListener('online', () => { if (S) { wait = 0; sync(); } });
 addEventListener('storage', e => { if (e.key === STORE && S) { const n = read(); if (n) { S = n; draw(); } else location.reload(); } });
 document.addEventListener('visibilitychange', () => { if (S && (document.hidden ? waiting() : Date.now() - seen > 15000)) sync(); });
 
-/* ---------- 앱 추가: 휴대폰은 홈 화면에, Mac은 앱으로 ---------- */
-let ask = null;
-const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(ua), safari = /Safari\//.test(ua) && !/Chrom|Edg|Android|CriOS|FxiOS/.test(ua);
-const inside = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
-addEventListener('appinstalled', () => { $('home').hidden = true; toast('앱을 추가했습니다.'); });
-$('home').hidden = inside();
-$('home').onclick = async () => {
-  if (ask) { const a = ask; ask = null; return a.prompt(); }
-  $('htext').textContent = ios ? 'Safari의 공유 단추를 누르고 "홈 화면에 추가"를 골라 주세요.'
-    : droid ? 'Chrome 오른쪽 위의 점 세 개를 누르고 "홈 화면에 추가"를 골라 주세요. 메뉴에 없으면 먼저 "Chrome에서 열기"를 눌러 주세요.'
-    : safari ? 'Safari 위쪽 메뉴에서 "파일", "Dock에 추가"를 차례로 눌러 주세요.'
-    : 'Chrome 오른쪽 위의 점 세 개를 누르고 "전송, 저장, 공유"에서 "페이지를 앱으로 설치"를 골라 주세요.';
-  // Safari로 추가한 앱은 기록을 따로 두어서, 처음 한 번은 전용 주소를 넣어야 열린다
-  const own = (ios || safari) && S; $('hkey').hidden = $('hcopy').hidden = !own;
+/* ---------- 홈 화면에 추가(휴대폰), 앱 추가(Mac) ---------- */
+const NAME = ios || droid ? '홈 화면에 추가' : '앱 추가', own = () => location.origin + location.pathname + '#' + S.key;
+const SHARE = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#share'); s.append(u); return s; };
+const steps = () => inapp && droid ? [['아래의 "Chrome에서 열기"를 누릅니다. 열리지 않으면 전용 주소를 복사해 Chrome 주소창에 붙여 넣습니다.'], ['열린 화면에서 "홈 화면에 추가"를 누릅니다.']]
+  : inapp ? [['아래의 "전용 주소 복사"를 누릅니다.'], ['Safari를 열고 주소창에 붙여 넣습니다.'], ['열린 화면에서 "홈 화면에 추가"를 누릅니다.']]
+  : /CriOS/.test(UA) ? [['주소창 오른쪽의 공유 ', SHARE(), ' 를 누릅니다.'], ['목록을 아래로 내려 "홈 화면에 추가"를 누릅니다.'], ['"추가"를 누릅니다.']]
+  : ios ? [['공유 ', SHARE(), ' 를 누릅니다. 보이지 않으면 주소창 옆의 점 세 개를 먼저 누릅니다.'], ['목록을 아래로 내려 "홈 화면에 추가"를 누릅니다.'], ['"추가"를 누릅니다. "웹 앱으로 열기"가 보이면 켜 둔 채로 둡니다.']]
+  : /SamsungBrowser/.test(UA) ? [['오른쪽 아래의 메뉴를 누릅니다.'], ['"현재 페이지 추가"를 누르고 "홈 화면"을 고릅니다.'], ['"추가"를 누릅니다.']]
+  : droid ? [['Chrome 오른쪽 위의 점 세 개를 누릅니다.'], ['"홈 화면에 추가"를 누릅니다. 보이지 않으면 "Chrome에서 열기"를 먼저 누릅니다.'], ['"설치"를 누릅니다.']]
+  : safari ? [['화면 맨 위 메뉴에서 "파일"을 누릅니다.'], ['"Dock에 추가"를 누릅니다.'], ['"추가"를 누릅니다.']]
+  : [['Chrome 오른쪽 위의 점 세 개를 누릅니다.'], ['"전송, 저장, 공유"에서 "페이지를 앱으로 설치"를 누릅니다.'], ['"설치"를 누릅니다.']];
+const put_in = () => { const a = ask; ask = null; $('how').close(); return a.prompt(); };
+$('home').textContent = $('hhead').textContent = NAME;
+$('home').onclick = () => {
+  if (ask) return put_in();
+  clearTimeout(ready);
+  // Chrome은 화면을 30초쯤 본 뒤에야 바로 설치할 수 있게 해 준다. 그때까지 기다렸다가 단추를 켠다
+  const left = !inapp && 'onbeforeinstallprompt' in window ? 36000 - performance.now() : 0;
+  left > 0 ? soon_() : guide();
+  if (left > 0) ready = setTimeout(guide, Math.max(left, 4000));
   $('how').showModal();
 };
-$('hcopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#' + S.key); $('hcopy').textContent = '복사했습니다'; } catch { $('hkey').textContent = location.origin + location.pathname + '#' + S.key; } };
-$('hok').onclick = () => $('how').close();
+let ready = 0;
+const soon_ = () => { $('hsteps').replaceChildren(); $('hwait').hidden = false; $('hcopy').hidden = $('hgo').hidden = true; $('hok').hidden = false; $('hok').disabled = true; $('hok').textContent = '준비 중'; };
+function guide() {
+  $('hwait').hidden = true; $('hsteps').replaceChildren(...steps().map(t => h('li', {}, h('span', {}, ...t))));
+  $('hcopy').hidden = !inapp; $('hgo').hidden = !(inapp && droid); $('hok').hidden = inapp && droid; $('hok').disabled = false; $('hcopy').textContent = '전용 주소 복사'; $('hok').textContent = '확인';
+  $('hgo').href = `intent://${location.host}${location.pathname}#${S.key}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+asked = () => { clearTimeout(ready); if (!$('how').open) return; soon_(); $('hwait').hidden = true; $('hok').disabled = false; $('hok').textContent = '설치'; };
+$('how').onclose = () => clearTimeout(ready);
+addEventListener('appinstalled', () => { $('home').hidden = true; toast(NAME === '앱 추가' ? '앱을 추가했습니다.' : '설치했습니다. 홈 화면의 "고등부 출석"으로 여세요.'); });
+$('hcopy').onclick = async () => { try { await navigator.clipboard.writeText(own()); $('hcopy').textContent = '복사했습니다'; } catch { prompt_(); } };
+const prompt_ = () => { const i = h('input', { type: 'text', value: own(), readOnly: true, ariaLabel: '전용 주소' }); $('hsteps').append(h('li', {}, i)); i.select(); };
+$('hok').onclick = () => ask ? put_in() : $('how').close();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 start();
