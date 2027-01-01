@@ -11,8 +11,11 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고등부 출석">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="book-192.png">
 <link rel="apple-touch-icon" href="book-180.png">
 <link rel="stylesheet" href="style.css">
@@ -22,9 +25,9 @@
 <div class="bar wrap"><span id="state" role="status"></span><button type="button" id="home" hidden></button></div>
 
 <section id="gate" hidden>
- <h2>전용 주소로 한 번 열어 주세요</h2>
- <p>이 기기에서는 아직 출석표를 연 적이 없습니다. 받으신 전용 주소를 누르거나 아래에 붙여 넣으면 다음부터는 바로 열립니다.</p>
- <form id="gform"><label for="gkey">전용 주소</label><input type="text" id="gkey" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="gerr" role="alert" hidden></p><button type="submit" class="main">열기</button></form>
+ <h2>출석표를 불러오지 못했습니다</h2>
+ <p>인터넷 연결을 확인한 뒤 다시 눌러 주세요.</p>
+ <button type="button" id="retry" class="main">다시 불러오기</button>
 </section>
 
 <div id="book" class="wrap" hidden>
@@ -59,7 +62,7 @@
 </form></dialog>
 
 <dialog id="how" aria-labelledby="hhead"><h2 id="hhead"></h2><p id="hwait" hidden>설치를 준비하고 있습니다. 30초 안에 아래 단추가 켜지면 눌러 주세요.</p><ol id="hsteps"></ol>
- <div class="acts"><button type="button" id="hcopy" class="no">전용 주소 복사</button><a id="hgo" class="main">Chrome에서 열기</a><button type="button" id="hok" class="main">확인</button></div>
+ <div class="acts"><button type="button" id="hcopy" class="no">주소 복사</button><a id="hgo" class="main">Chrome에서 열기</a><button type="button" id="hok" class="main">확인</button></div>
 </dialog>
 <svg hidden><symbol id="share" viewBox="0 0 20 24"><path d="M10 15V2M6 5.5 10 1.5l4 4M6.5 9H3v13h14V9h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
